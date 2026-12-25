@@ -38,7 +38,7 @@
       const html=await (await fetch("./index.html",{cache:"no-store"})).text();
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
-      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected ten scripts including V7–V11; found "+linked.length+".");
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected eleven scripts including V7–V12; found "+linked.length+".");
       add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js")&&linked.indexOf("./character-studio.js")<linked.indexOf("./visual-assets.js")&&linked.indexOf("./visual-assets.js")<linked.indexOf("./continuity-monitor.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10 → V11 → V12.");
       const sources={};
       for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
