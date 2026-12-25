@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js","./character-studio.js"];
+  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js","./character-studio.js","./visual-assets.js"];
   let latest = null;
   const checks = [];
   const add = (name, pass, detail, severity="FAIL") => checks.push({name, status:pass?"PASS":severity==="WARN"?"WARN":"FAIL", detail});
@@ -39,7 +39,7 @@
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
       add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected nine scripts including V7–V10; found "+linked.length+".");
-      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10.");
+      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js")&&linked.indexOf("./character-studio.js")<linked.indexOf("./visual-assets.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10 → V11.");
       const sources={};
       for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
         const response=await fetch(path,{cache:"no-store"});
@@ -55,7 +55,7 @@
       }
       const missing=[...refs].filter(id=>!ids.has(id));
       add("DOM references resolve",missing.length===0,missing.length?"Missing IDs: "+missing.join(", "):refs.size+" referenced IDs exist in index.html.");
-      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"],compat=sources["./compatibility.js"],intel=sources["./production-intelligence.js"],character=sources["./character-studio.js"];
+      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"],compat=sources["./compatibility.js"],intel=sources["./production-intelligence.js"],character=sources["./character-studio.js"],visual=sources["./visual-assets.js"];
       add("Seven prompt output sections",["direction","story","characterPrompt","imagePrompts","scenes","modelNotes","qc"].every(id=>ids.has(id)),"All seven output containers are present.");
       add("Seven workflow stages and manual approvals",/stages\s*=\s*\[/.test(wf)&&/\["package","Package"\]/.test(wf)&&/APPROVED/.test(wf)&&/workflow-approve/.test(wf),"Workflow source contains seven named stages and explicit approval action.");
       add("Asset storage and review controls",/indexedDB\.open/.test(assets)&&/image\//.test(assets)&&/video\//.test(assets)&&/PENDING/.test(assets)&&/APPROVED/.test(assets)&&/asset-manifest\.json/.test(assets),"IndexedDB, image/video intake, review states, and manifest export are present.");
@@ -78,6 +78,11 @@
         const complete=window.AEXCharacterStudioTest.build();
         keys.forEach(k=>$("v10-"+k).value=before[k]);
         add("V10 complete identity audit",complete.missingFields.length===0&&complete.sceneAudit.every(s=>s.checks.every(check=>check.pass)),"Complete fixture passed all required identity fields and "+complete.sceneAudit.length+" scene audits; original form values restored.");
+      }
+      add("V11 visual reference asset source and UI",!!visual&&/AEX-VISUAL-REFERENCE-MANIFEST-V11/.test(visual)&&/sha256/.test(visual)&&/v11-save/.test(visual)&&ids.has("v11-refresh")&&ids.has("v11-export"),"Local asset binding, human review state, SHA-256 metadata, and manifest export are linked.");
+      if(window.AEXVisualAssetsTest?.scan){
+        const inventory=await window.AEXVisualAssetsTest.scan();
+        add("V11 local asset inventory runtime",Number.isInteger(inventory.total)&&Number.isInteger(inventory.bound)&&inventory.bound<=inventory.total,"Read existing IndexedDB inventory without modifying media records: "+inventory.total+" assets, "+inventory.bound+" bound, "+inventory.approved+" approved.");
       }
       add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
       if(window.AEXPackageTest?.makeZip){
