@@ -38,8 +38,8 @@
       const html=await (await fetch("./index.html",{cache:"no-store"})).text();
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
-      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected eleven scripts including V7–V12; found "+linked.length+".");
-      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js")&&linked.indexOf("./character-studio.js")<linked.indexOf("./visual-assets.js")&&linked.indexOf("./visual-assets.js")<linked.indexOf("./continuity-monitor.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10 → V11 → V12.");
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected twelve scripts including V7–V13; found "+linked.length+".");
+      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js")&&linked.indexOf("./character-studio.js")<linked.indexOf("./visual-assets.js")&&linked.indexOf("./visual-assets.js")<linked.indexOf("./continuity-monitor.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10 → V11 → V12 → V13.");
       const sources={};
       for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
         const response=await fetch(path,{cache:"no-store"});
@@ -91,8 +91,14 @@
       }
       add("V13 generation bridge source and UI",!!bridge&&/AEX-GENERATION-BRIDGE-V13/.test(bridge)&&/modelAdaptationNotes/.test(bridge)&&ids.has("v13-build")&&ids.has("v13-json")&&ids.has("v13-md"),"Scene prompt bundling, model-neutral notes, readiness checks, and JSON/Markdown export are linked.");
       if(window.AEXGenerationBridgeTest?.build){
+        const keys=["name","type","age","face","hair","body","wardrobe","palette","accessories","voice","forbidden"];
+        const before={};keys.forEach(k=>before[k]=$("v10-"+k).value);
+        const sample={name:"AEX Test Character",type:"Human character",age:"Adult",face:"Oval face",hair:"Short dark hair",body:"Average build",wardrobe:"Blue jacket",palette:"Navy, white",accessories:"Green backpack",voice:"Calm",forbidden:"No costume changes"};
+        keys.forEach(k=>$("v10-"+k).value=sample[k]);
+        try{
         const build=await window.AEXGenerationBridgeTest.build();
         add("V13 generation bridge runtime",build.schema==="AEX-GENERATION-BRIDGE-V13"&&build.scenes.length>0&&build.scenes.every(s=>Array.isArray(s.continuityLocks)&&Array.isArray(s.referenceAssets))&&build.execution.externalModelCalled===false,"Built "+build.scenes.length+" scene packages; readiness "+build.readiness.status+"; no external model called.");
+        } finally { keys.forEach(k=>$("v10-"+k).value=before[k]); }
       }
       add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
       if(window.AEXPackageTest?.makeZip){
