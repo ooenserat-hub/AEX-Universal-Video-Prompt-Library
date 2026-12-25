@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from aex_bridge.catalog import SourceCatalog, SourceIntegrityError, SourcePathError, git_blob_sha
-from aex_bridge.production import (MAX_PROJECT_FILE_BYTES, MAX_PROJECT_SCENES,
-                                   InvalidProjectData, ProductionWorkspace)
+from aex_bridge.production import (MAX_PROJECT_SCENES, InvalidProjectData,
+                                   ProductionWorkspace)
 
 
 class CatalogTests(unittest.TestCase):
