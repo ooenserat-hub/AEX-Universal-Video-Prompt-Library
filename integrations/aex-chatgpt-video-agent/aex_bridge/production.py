@@ -153,6 +153,9 @@ class ProductionWorkspace:
         if data["status"] == "awaiting_approval" and any(
                 scene["status"] != "awaiting_approval" for scene in scenes):
             raise InvalidProjectData("Awaiting-approval project has inconsistent scene states.")
+        if data["status"] == "approved_for_generation" and (
+                not scenes or any(scene["status"] != "approved_for_generation" for scene in scenes)):
+            raise InvalidProjectData("Approved project has inconsistent scene approval states.")
         if data["status"] != "awaiting_approval" and any(
                 scene["status"] == "awaiting_approval" for scene in scenes):
             raise InvalidProjectData("Scene approval state exists outside the project approval gate.")
