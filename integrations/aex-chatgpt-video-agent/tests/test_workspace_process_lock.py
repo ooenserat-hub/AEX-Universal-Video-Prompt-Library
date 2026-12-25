@@ -63,6 +63,7 @@ class WorkspaceProcessLockTests(unittest.TestCase):
 
     def test_process_lock_database_symlink_is_rejected(self):
         outside = Path(self.temp.name) / "outside.sqlite3"
+        self.workspace._process_lock_path.unlink()
         self.workspace._process_lock_path.symlink_to(outside)
 
         with self.assertRaises(InvalidProjectData):
