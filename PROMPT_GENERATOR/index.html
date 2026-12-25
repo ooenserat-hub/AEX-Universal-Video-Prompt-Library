@@ -57,6 +57,12 @@
         </select>
         <label for="lighting">Lighting direction</label>
         <select id="lighting" name="lighting"><option>Choose to support each scene</option><option>Soft natural daylight</option><option>Golden hour</option><option>Blue hour</option><option>Moonlit night</option><option>Cinematic low-key</option><option>High-key studio</option><option>Warm practical interior</option><option>Neon night</option><option>Overcast documentary</option></select>
+        <div class="two-col">
+          <div><label for="sceneCount">Number of scenes</label><select id="sceneCount"><option value="auto">Auto by duration</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></div>
+          <div><label for="storyTone">Story tone</label><select id="storyTone"><option>Balanced cinematic</option><option>Emotional and warm</option><option>Tense and mysterious</option><option>Fast and energetic</option><option>Informative and clear</option><option>Playful and light</option></select></div>
+        </div>
+        <label for="character">Main character / subject (optional)</label>
+        <textarea id="character" rows="2" placeholder="Appearance, age range, clothing, defining features, or product identity…"></textarea>
         <label for="model">Target video model (optional)</label>
         <input id="model" name="model" placeholder="e.g. Veo, Kling, Runway, Sora">
         <label for="constraints">Special requirements / exclusions</label>
@@ -74,9 +80,13 @@
         <div class="section-heading"><span>02</span><div><h2>Prompt package</h2><p>Your generated result appears here.</p></div></div>
         <div id="empty-state" class="empty-state"><div class="empty-icon">✦</div><h3>Your production brief starts here</h3><p>Complete the fields and select Generate. You can edit and copy the resulting prompt.</p></div>
         <div id="result" hidden>
-          <div class="result-toolbar"><span id="result-status" class="status">DRAFT · NOT RENDERED</span><button type="button" id="copy-all" class="secondary">Copy all</button></div>
+          <div class="result-toolbar"><span id="result-status" class="status">DRAFT · NOT RENDERED</span><div class="export-actions"><button type="button" id="copy-all" class="secondary">Copy all</button><button type="button" id="export-md" class="secondary">Download .md</button><button type="button" id="export-json" class="secondary">Download .json</button></div></div>
           <div class="result-block"><div class="block-head"><h3>Creative direction</h3><button type="button" data-copy="direction">Copy</button></div><pre id="direction" class="generated" contenteditable="true" spellcheck="true"></pre></div>
-          <div class="result-block"><div class="block-head"><h3>Scene-by-scene prompts</h3><button type="button" data-copy="scenes">Copy</button></div><pre id="scenes" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Story outline & timing</h3><button type="button" data-copy="story">Copy</button></div><pre id="story" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Character reference prompt</h3><button type="button" data-copy="characterPrompt">Copy</button></div><pre id="characterPrompt" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Scene-by-scene image prompts</h3><button type="button" data-copy="imagePrompts">Copy</button></div><pre id="imagePrompts" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Scene-by-scene video prompts</h3><button type="button" data-copy="scenes">Copy</button></div><pre id="scenes" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Model adaptation notes</h3><button type="button" data-copy="modelNotes">Copy</button></div><pre id="modelNotes" class="generated" contenteditable="true" spellcheck="true"></pre></div>
           <div class="result-block"><div class="block-head"><h3>Negative constraints & QC</h3><button type="button" data-copy="qc">Copy</button></div><pre id="qc" class="generated" contenteditable="true" spellcheck="true"></pre></div>
           <p class="disclaimer">Designed prompt package only. No video has been generated, inspected, or verified.</p>
         </div>
