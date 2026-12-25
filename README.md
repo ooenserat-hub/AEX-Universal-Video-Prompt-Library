@@ -85,3 +85,6 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Production Continuity Monitor V12** — read-only pre-production audit of approved character references, scene-level asset coverage, unbound media, missing review decisions, and rejected/revision-required assets. It exports a JSON readiness report and does not perform visual similarity analysis.
 - [V12 validation record](TESTING/V12_PRODUCTION_CONTINUITY_VALIDATION.md) — test evidence, readiness rules, and limitations.
+
+- **Generation Execution Adapters V14** — creates a persistent local task queue, exports prompts for manual use with a provider chosen by the user, and imports returned image/video files into the existing IndexedDB Asset Register as PENDING review. No provider API, credentials, network calls, or paid services are included.
+- [V14 validation record](TESTING/V14_EXECUTION_ADAPTERS_VALIDATION.md) — implementation scope, runtime evidence, and acceptance limitations.
