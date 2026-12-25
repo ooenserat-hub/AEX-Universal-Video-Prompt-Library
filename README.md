@@ -66,3 +66,6 @@ Open [AEX Universal Video Prompt Generator](PROMPT_GENERATOR/index.html) to buil
 - End-to-End Test System — run from the workspace using **Run end-to-end tests** and export a JSON report.
 
 Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin script fetches (for example, a local static web server). The workspace does not call external AI generation APIs. V7 automated checks do not replace real Android/browser acceptance testing or human review of generated media.
+
+
+- Browser & Android Compatibility Diagnostics (V8) — checks local storage, IndexedDB round-trips, Blob/File APIs, object URLs, Web Crypto, fetch, text encoding, viewport metadata, responsive breakpoints, CSS layout, and media APIs in the browser where it is run. IndexedDB probing uses a temporary database and removes it afterward.
