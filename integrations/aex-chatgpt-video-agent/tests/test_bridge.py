@@ -1,0 +1,105 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from aex_bridge.catalog import SourceCatalog, SourceIntegrityError, SourcePathError, git_blob_sha
+from aex_bridge.production import InvalidProjectData, ProductionWorkspace
+
+
+class CatalogTests(unittest.TestCase):
+    def test_git_blob_sha_matches_git_object_format(self):
+        data = b"hello\n"
+        self.assertEqual(git_blob_sha(data), hashlib.sha1(b"blob 6\0" + data).hexdigest())
+
+    def test_catalog_reads_allowlisted_pinned_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            payload = "trusted prompt\n"
+            (root / "prompt.md").write_text(payload, encoding="utf-8")
+            manifest = {"schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "example/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY", "files": [{"path": "prompt.md",
+                "role": "scene_image", "git_blob_sha": git_blob_sha(payload.encode())}]}
+            path = root / "manifest.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertEqual(SourceCatalog(root, path).read_text("prompt.md"), payload)
+
+    def test_catalog_rejects_unlisted_path(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = root / "manifest.json"
+            path.write_text(json.dumps({"schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "example/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY", "files": []}), encoding="utf-8")
+            with self.assertRaises(SourcePathError):
+                SourceCatalog(root, path).read_text("secret.txt")
+
+    def test_catalog_detects_pinned_content_change(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "prompt.md").write_text("changed", encoding="utf-8")
+            manifest = {"schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "example/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY", "files": [{"path": "prompt.md",
+                "role": "scene_image", "git_blob_sha": "0" * 40}]}
+            path = root / "manifest.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(SourceIntegrityError):
+                SourceCatalog(root, path).read_text("prompt.md")
+
+
+class ProductionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.workspace = ProductionWorkspace(Path(self.temp.name) / "workspace")
+        self.project = self.workspace.create_project("Unit test project")
+        self.project_id = self.project["project_id"]
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def add_prompted_scene(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        self.workspace.save_scene_prompts(self.project_id, 1, "Still prompt", "Motion prompt")
+
+    def test_create_and_add_scene(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        self.assertEqual(len(self.workspace.get_project(self.project_id)["scenes"]), 1)
+
+    def test_duplicate_scene_number_rejected(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.add_scene(self.project_id, 1, "Duplicate", "Another scene", 5)
+
+    def test_path_traversal_rejected(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.register_scene_asset(self.project_id, 1, "image", "../../outside.png")
+
+    def test_approval_requires_prompts_and_exact_phrase(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.mark_awaiting_approval(self.project_id)
+        self.workspace.save_scene_prompts(self.project_id, 1, "Still prompt", "Motion prompt")
+        self.workspace.mark_awaiting_approval(self.project_id)
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.approve_generation(self.project_id, "yes")
+        self.assertTrue(self.workspace.approve_generation(
+            self.project_id, "APPROVE GENERATION")["approval"]["generation"])
+
+    def test_post_generation_status_requires_registered_asset(self):
+        self.add_prompted_scene()
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.record_scene_status(self.project_id, 1, "generated")
+
+    def test_handoff_never_executes_generation(self):
+        self.add_prompted_scene()
+        handoff = self.workspace.build_handoff(self.project_id)
+        self.assertEqual(handoff["execution_status"], "NOT_EXECUTED_BY_THIS_BRIDGE")
+        self.assertFalse(handoff["publishing_authorized"])
+
+
+if __name__ == "__main__":
+    unittest.main()
