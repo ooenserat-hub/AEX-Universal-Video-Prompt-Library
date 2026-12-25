@@ -123,8 +123,25 @@
       </div>
       <p class="disclaimer">Local workflow controller only. It does not generate images or video, submit jobs to AI models, or upload project data. Use JSON export to back up or move a project between browsers/devices.</p>
     </section>
+\n
+    <section class="assets panel" aria-label="Asset production and review">
+      <div class="section-heading"><span>04</span><div><h2>Asset production & review</h2><p>Register generated media, connect it to scenes, and record human review decisions.</p></div></div>
+      <div class="asset-intake">
+        <label for="asset-files">Add generated images or videos</label>
+        <input id="asset-files" type="file" accept="image/*,video/*" multiple>
+        <p class="privacy-note">Files stay in this browser's local IndexedDB. Large files may exceed browser storage limits. No upload to GitHub or external services.</p>
+        <div class="two-col">
+          <div><label for="asset-scene">Scene / stage</label><select id="asset-scene"><option value="Unassigned">Unassigned</option><option>Scene 01</option><option>Scene 02</option><option>Scene 03</option><option>Scene 04</option><option>Scene 05</option><option>Scene 06</option><option>Scene 07</option><option>Scene 08</option><option>Character Reference</option><option>Final Video</option></select></div>
+          <div><label for="asset-role">Asset role</label><select id="asset-role"><option>Generated image</option><option>Generated video</option><option>Character reference</option><option>Storyboard</option><option>Audio</option><option>Other</option></select></div>
+        </div>
+      </div>
+      <div class="asset-toolbar"><strong id="asset-count">0 assets</strong><div><button type="button" class="secondary" id="asset-manifest">Export asset manifest</button><button type="button" class="secondary" id="asset-refresh">Refresh</button></div></div>
+      <div id="asset-message" class="workflow-message" role="status">Choose media files to add them to this project's local asset register.</div>
+      <div id="asset-list" class="asset-list"><p class="empty-state">No assets registered yet.</p></div>
+      <p class="disclaimer">Review status is a human-entered record, not automated visual analysis. The manifest contains metadata only; media binaries remain in this browser and should be backed up separately.</p>
+    </section>
 \n    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
-  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>
+  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>
 </body>
 </html>
