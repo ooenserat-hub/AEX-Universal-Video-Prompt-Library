@@ -87,3 +87,12 @@ Run:
     python -m unittest discover -s tests -v
 
 The offline tests use a loopback fake ComfyUI server to exercise queueing, polling, output download, prompt binding, and asset registration. FFmpeg invocation is tested with a controlled subprocess stub. A separate real-model smoke test requires ComfyUI, a compatible local model/workflow, and FFmpeg on the target machine.
+
+
+## Android / Termux validation note
+
+Android/Termux is not yet a supported, fully validated ComfyUI deployment target. On an ARM64 Termux device, FFmpeg rendering has been exercised with real local inputs and produced a decodable H.264/AAC MP4. The ComfyUI service and model runtime were not present during that validation.
+
+The pinned MCP SDK dependency also pulls pydantic-core. On Termux, pip may need to build pydantic-core from source instead of using a platform wheel; that build requires a compatible Rust toolchain and Maturin. Confirm those prerequisites before attempting the full MCP server installation. A successful FFmpeg test alone does not establish that ComfyUI, PyTorch, or a video model can run on the device.
+
+For practical local generation, validate the target machine's supported Python/PyTorch stack, available memory, GPU backend, model license, and model-specific storage requirements before downloading models. Do not treat model download or installation as part of this bridge's automatic setup.
