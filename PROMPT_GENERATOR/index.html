@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AEX Universal Video Prompt Generator — build structured, model-agnostic AI video prompts.">
+  <title>AEX Universal Video Prompt Generator</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../README.md" aria-label="AEX Prompt Library home">
+      <span class="brand-mark">AEX</span>
+      <span><strong>Universal Video Prompt Generator</strong><small>Prompt Library · Version 1.0</small></span>
+    </a>
+    <a class="repo-link" href="https://github.com/ooenserat-hub/AEX-Universal-Video-Prompt-Library" target="_blank" rel="noreferrer">GitHub repository ↗</a>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">AEX CREATIVE WORKFLOW</p>
+      <h1>Turn an idea into a production-ready video prompt.</h1>
+      <p>Choose a content direction, define the shot requirements, and generate an editable prompt package. This tool writes prompts locally in your browser; it does not render video or send your inputs to a server.</p>
+    </section>
+
+    <section class="workspace" aria-label="Prompt generator">
+      <form id="generator-form" class="panel">
+        <div class="section-heading"><span>01</span><div><h2>Creative brief</h2><p>Define the video you want to make.</p></div></div>
+
+        <label for="category">Content category</label>
+        <select id="category" name="category">
+          <option>Cinematic realistic</option><option>Storytelling</option><option>Mystery / thriller</option>
+          <option>Horror / suspense</option><option>Comedy</option><option>Animation</option>
+          <option>Children's content</option><option>Documentary</option><option>Product advertising</option>
+          <option>Educational</option><option>Social media shorts</option><option>Travel / adventure</option>
+          <option>Nature / wildlife</option><option>Science fiction / fantasy</option><option>Music visualizer / performance</option>
+          <option>Custom</option>
+        </select>
+
+        <label for="idea">Video idea or title</label>
+        <textarea id="idea" name="idea" rows="3" placeholder="Describe the subject, story, or message…" required></textarea>
+        <div class="two-col">
+          <div><label for="audience">Target audience</label><input id="audience" name="audience" placeholder="e.g. general audience"></div>
+          <div><label for="platform">Platform</label><select id="platform" name="platform"><option>YouTube Shorts</option><option>TikTok</option><option>Instagram Reels</option><option>YouTube</option><option>Website / presentation</option><option>Other</option></select></div>
+        </div>
+        <div class="two-col">
+          <div><label for="duration">Total duration</label><select id="duration" name="duration"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="75">75 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option><option value="custom">Custom</option></select></div>
+          <div><label for="ratio">Aspect ratio</label><select id="ratio" name="ratio"><option value="9:16">9:16 vertical</option><option value="16:9">16:9 landscape</option><option value="1:1">1:1 square</option><option value="4:5">4:5 portrait</option><option value="custom">Custom</option></select></div>
+        </div>
+        <div class="two-col">
+          <div><label for="style">Visual style</label><select id="style" name="style"><option>Photorealistic cinematic</option><option>Documentary realism</option><option>Stylized 3D animation</option><option>2D animation</option><option>Storybook illustration</option><option>Vintage film</option><option>Neo-noir</option><option>Minimalist</option><option>Luxury commercial</option><option>Custom</option></select></div>
+          <div><label for="language">Narration / dialogue language</label><select id="language" name="language"><option>Arabic</option><option>English</option><option>No dialogue</option><option>Other / custom</option></select></div>
+        </div>
+        <label for="camera">Camera movement</label>
+        <select id="camera" name="camera">
+          <option>Choose per scene</option><option>Locked-off static</option><option>Slow dolly-in</option><option>Slow dolly-out</option><option>Pan left / right</option><option>Tilt up / down</option><option>Parallel tracking</option><option>Controlled orbit</option><option>Crane rise / descent</option><option>Steadicam walk-through</option><option>Rack focus with locked camera</option>
+        </select>
+        <label for="lighting">Lighting direction</label>
+        <select id="lighting" name="lighting"><option>Choose to support each scene</option><option>Soft natural daylight</option><option>Golden hour</option><option>Blue hour</option><option>Moonlit night</option><option>Cinematic low-key</option><option>High-key studio</option><option>Warm practical interior</option><option>Neon night</option><option>Overcast documentary</option></select>
+        <label for="model">Target video model (optional)</label>
+        <input id="model" name="model" placeholder="e.g. Veo, Kling, Runway, Sora">
+        <label for="constraints">Special requirements / exclusions</label>
+        <textarea id="constraints" name="constraints" rows="3" placeholder="Character references, no text, exact product details, safety requirements…"></textarea>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="noText" checked> No unintended text, logos, or watermarks</label>
+          <label class="check"><input type="checkbox" id="continuity" checked> Preserve character and scene continuity</label>
+          <label class="check"><input type="checkbox" id="audio" checked> Include an audio plan</label>
+        </div>
+        <button class="primary" type="submit">Generate prompt package <span>→</span></button>
+        <p class="privacy-note">Local-only generation · No account · No API key · No video rendering</p>
+      </form>
+
+      <section class="panel output-panel" aria-live="polite">
+        <div class="section-heading"><span>02</span><div><h2>Prompt package</h2><p>Your generated result appears here.</p></div></div>
+        <div id="empty-state" class="empty-state"><div class="empty-icon">✦</div><h3>Your production brief starts here</h3><p>Complete the fields and select Generate. You can edit and copy the resulting prompt.</p></div>
+        <div id="result" hidden>
+          <div class="result-toolbar"><span id="result-status" class="status">DRAFT · NOT RENDERED</span><button type="button" id="copy-all" class="secondary">Copy all</button></div>
+          <div class="result-block"><div class="block-head"><h3>Creative direction</h3><button type="button" data-copy="direction">Copy</button></div><pre id="direction" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Scene-by-scene prompts</h3><button type="button" data-copy="scenes">Copy</button></div><pre id="scenes" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <div class="result-block"><div class="block-head"><h3>Negative constraints & QC</h3><button type="button" data-copy="qc">Copy</button></div><pre id="qc" class="generated" contenteditable="true" spellcheck="true"></pre></div>
+          <p class="disclaimer">Designed prompt package only. No video has been generated, inspected, or verified.</p>
+        </div>
+      </section>
+    </section>
+    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
