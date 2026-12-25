@@ -60,6 +60,11 @@
       add("Seven workflow stages and manual approvals",/stages\s*=\s*\[/.test(wf)&&/\["package","Package"\]/.test(wf)&&/APPROVED/.test(wf)&&/workflow-approve/.test(wf),"Workflow source contains seven named stages and explicit approval action.");
       add("Asset storage and review controls",/indexedDB\.open/.test(assets)&&/image\//.test(assets)&&/video\//.test(assets)&&/PENDING/.test(assets)&&/APPROVED/.test(assets)&&/asset-manifest\.json/.test(assets),"IndexedDB, image/video intake, review states, and manifest export are present.");
       add("Quality gate enforcement and fingerprint",/AEX-QUALITY-GATE-V6/.test(gate)&&/BLOCKER/.test(gate)&&/WARNING/.test(gate)&&/fingerprint/.test(gate)&&/aex-quality-gate-v6/.test(pkg)&&/freshFingerprint!==gate\.fingerprint/.test(pkg),"Blockers, warnings, saved assessment, and stale-fingerprint rejection are present.");
+      add("V9 production intelligence source and UI",!!intel&&/continuityBible/.test(intel)&&/sceneCards/.test(intel)&&/risks/.test(intel)&&/AEX-PRODUCTION-INTELLIGENCE-V9/.test(intel)&&ids.has("intelligence-run"),"Continuity bible, per-scene cards, risk register, and V9 UI are linked.");
+      if(window.AEXProductionIntelligenceTest?.build&&!$("result").hidden){
+        const plan=window.AEXProductionIntelligenceTest.build();
+        add("V9 production intelligence runtime",plan.schema==="AEX-PRODUCTION-INTELLIGENCE-V9"&&plan.sceneCards.length===plan.validation.sceneCount&&plan.continuityBible.immutableRules.length>=8,"Built "+plan.sceneCards.length+" scene cards, "+plan.continuityBible.immutableRules.length+" continuity anchors, and "+plan.risks.length+" risk entries from the live generated brief.");
+      }else add("V9 production intelligence runtime",false,"Generate a prompt package before running this runtime check.","WARN");
       add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
       if(window.AEXPackageTest?.makeZip){
         const encoder=new TextEncoder(),fixture=[{path:"AEX-Test/hello.txt",bytes:encoder.encode("AEX ZIP SELF TEST · 123")},{path:"AEX-Test/معلومات.json",bytes:encoder.encode('{"valid":true,"n":7}')},{path:"empty.bin",bytes:new Uint8Array(0)}];
