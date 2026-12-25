@@ -39,3 +39,15 @@ Prompt blocks are written in precise English for broad model compatibility. Expl
 
 ## Status
 Initial library foundation. Prompt examples are reusable starting points, not guarantees of identical results across models.
+
+
+## Prompt engineering resources
+- [100 reusable video prompts](PROMPT_LIBRARY/100_REUSABLE_VIDEO_PROMPTS.md)
+- [Prompt library index](PROMPT_LIBRARY/INDEX.md)
+- [Negative prompt toolkit](PROMPT_LIBRARY/NEGATIVE_PROMPT_TOOLKIT.md)
+- [30 precise camera movements](CAMERA_MOVEMENTS/30_PRECISE_CAMERA_MOVES.md)
+- [20 cinematic lighting setups](LIGHTING_AND_COLOR/20_CINEMATIC_LIGHTING_SETUPS.md)
+- [20 visual style recipes](LIGHTING_AND_COLOR/20_VISUAL_STYLES.md)
+- [Character and scene continuity lock](CHARACTER_CONSISTENCY/CONTINUITY_LOCK_SYSTEM.md)
+- [Text-to-video example](EXAMPLES/PRACTICAL_TEXT_TO_VIDEO_EXAMPLE.md)
+- [Image-to-video example](EXAMPLES/PRACTICAL_IMAGE_TO_VIDEO_EXAMPLE.md)
