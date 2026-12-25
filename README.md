@@ -38,7 +38,7 @@ Use the format required by the destination. Vertical short-form defaults to 9:16
 Prompt blocks are written in precise English for broad model compatibility. Explanations and production notes may be written in Arabic.
 
 ## Status
-Initial library foundation. Prompt examples are reusable starting points, not guarantees of identical results across models.
+The repository includes the prompt library and a local production workspace (V2–V7). Prompt examples are reusable starting points, not guarantees of identical results across models. Browser runtime and Android compatibility still require hands-on validation.
 
 
 ## Prompt engineering resources
@@ -55,3 +55,14 @@ Initial library foundation. Prompt examples are reusable starting points, not gu
 
 ## Interactive prompt generator
 Open [AEX Universal Video Prompt Generator](PROMPT_GENERATOR/index.html) to build a local prompt package in your browser. It runs client-side and does not render video or transmit form inputs to a server.
+
+
+### Production workspace modules
+- Prompt Generator — creates a structured seven-section prompt package.
+- Workflow Controller — manages seven manually approved production stages.
+- Asset Register — stores media locally in browser IndexedDB and records human review.
+- Package Builder — assembles a ZIP archive locally; the V7 suite validates ZIP structure and CRC-32 using in-memory fixtures.
+- Quality Gate — blocks packaging when mandatory recorded checks fail or the project fingerprint is stale.
+- End-to-End Test System — run from the workspace using **Run end-to-end tests** and export a JSON report.
+
+Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin script fetches (for example, a local static web server). The workspace does not call external AI generation APIs. V7 automated checks do not replace real Android/browser acceptance testing or human review of generated media.
