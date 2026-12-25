@@ -108,3 +108,7 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Isolated Workspace Staging V19** — revalidates a stored V17 recovery snapshot, reports existing workspace conflicts and active-state inventory, then atomically copies all archive entries into a separate `aex-project-workspaces-v19` IndexedDB namespace. It preserves the source snapshot and active workflow, queue, and Asset Register. This is staging only: the current application is not wired to execute from the isolated namespace, so no project activation is claimed.
 - [V19 Isolated Workspace Staging validation](TESTING/V19_ISOLATED_WORKSPACE_VALIDATION.md) — implementation scope, safety boundaries, and remaining acceptance tests.
+
+
+- **Isolated Workspace Viewer V20** — lists staged V19 workspaces and opens their recovered prompts, workflow, generation queue, events, Quality Gate, asset metadata, and local image/video previews in a read-only view. It does not activate the project, edit recovered records, or modify active project storage.
+- [V20 Isolated Workspace Viewer validation](TESTING/V20_ISOLATED_WORKSPACE_VIEWER_VALIDATION.md) — implementation scope, read-only boundary, and remaining acceptance tests.
