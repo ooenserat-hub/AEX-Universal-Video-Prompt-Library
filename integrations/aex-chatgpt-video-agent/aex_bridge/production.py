@@ -60,9 +60,49 @@ class ProductionWorkspace:
         path = self._project_path(project_id)
         if not path.is_file():
             raise ProjectNotFound(f"Project not found: {project_id}")
-        data = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise InvalidProjectData("Project record is not valid UTF-8 JSON.") from exc
+        except OSError as exc:
+            raise InvalidProjectData("Project record could not be read safely.") from exc
+
+        if not isinstance(data, dict):
+            raise InvalidProjectData("Project record must be a JSON object.")
         if data.get("schema") != PROJECT_SCHEMA or data.get("project_id") != project_id:
             raise InvalidProjectData("Project record schema or identity mismatch.")
+        if data.get("status") not in PROJECT_STATUSES:
+            raise InvalidProjectData("Project record has an unsupported status.")
+
+        approval = data.get("approval")
+        if (not isinstance(approval, dict)
+                or not isinstance(approval.get("generation"), bool)
+                or approval.get("publishing") is not False):
+            raise InvalidProjectData("Project approval record is malformed or violates policy.")
+        scenes = data.get("scenes")
+        if not isinstance(scenes, list):
+            raise InvalidProjectData("Project scenes must be a list.")
+        scene_numbers = set()
+        for scene in scenes:
+            if not isinstance(scene, dict):
+                raise InvalidProjectData("Each scene record must be an object.")
+            number = scene.get("scene_number")
+            if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+                raise InvalidProjectData("Scene numbers must be positive integers.")
+            if number in scene_numbers:
+                raise InvalidProjectData("Project contains duplicate scene numbers.")
+            scene_numbers.add(number)
+            if scene.get("status") not in SCENE_STATUSES:
+                raise InvalidProjectData("Scene record has an unsupported status.")
+
+        if data["status"] == "approved_for_generation" and not approval["generation"]:
+            raise InvalidProjectData("Approved project is missing its generation approval.")
+        if not approval["generation"] and any(
+                scene["status"] == "approved_for_generation" for scene in scenes):
+            raise InvalidProjectData("Scene approval exists without project generation approval.")
+        if data["status"] == "awaiting_approval" and any(
+                scene["status"] != "awaiting_approval" for scene in scenes):
+            raise InvalidProjectData("Awaiting-approval project has inconsistent scene states.")
         return data
 
     def _write(self, project: dict[str, Any]) -> dict[str, Any]:
@@ -183,11 +223,17 @@ class ProductionWorkspace:
         scene["audio_prompt"] = _clean_text(audio_prompt, "audio_prompt", 8000) if audio_prompt else None
         scene["negative_prompt"] = _clean_text(negative_prompt, "negative_prompt", 8000) if negative_prompt else None
         scene["continuity_notes"] = _clean_text(continuity_notes, "continuity_notes", 4000) if continuity_notes else None
-        scene["status"] = "prompts_ready"
-        scene["updated_at"] = _utc_now()
+        # Changing any prompt invalidates the previous generation approval.
+        # Normalize every scene so no stale approved state survives revocation.
+        now = _utc_now()
+        for item in project["scenes"]:
+            has_prompts = bool(item.get("image_prompt") and item.get("video_prompt"))
+            item["status"] = "prompts_ready" if has_prompts else "planned"
+            item.pop("status_note", None)
+            item["updated_at"] = now
         project["status"] = "in_production"
-        project["updated_at"] = _utc_now()
         project["approval"]["generation"] = False
+        project["updated_at"] = now
         return self._write(project)
 
     def update_brief(self, project_id: str, **fields: str) -> dict[str, Any]:
