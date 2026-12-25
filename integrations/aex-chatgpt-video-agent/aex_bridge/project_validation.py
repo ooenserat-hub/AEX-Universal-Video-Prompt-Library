@@ -4,6 +4,7 @@ This module validates metadata only. It never reads or executes referenced asset
 """
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -46,6 +47,16 @@ def _nullable_text(value: Any, field: str, maximum: int) -> None:
         _text(value, field, maximum)
 
 
+def _timestamp(value: Any, field: str) -> None:
+    _text(value, field, 64)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be an ISO 8601 timestamp.") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include a timezone.")
+
+
 def _safe_relative_asset_path(value: Any, field: str) -> None:
     if value is None:
         return
@@ -80,8 +91,8 @@ def validate_project_record(data: dict[str, Any]) -> None:
     duration = data.get("target_duration_seconds")
     if isinstance(duration, bool) or not isinstance(duration, int) or not 1 <= duration <= 3600:
         raise ValueError("target_duration_seconds must be an integer between 1 and 3600.")
-    _text(data.get("created_at"), "created_at", 64)
-    _text(data.get("updated_at"), "updated_at", 64)
+    _timestamp(data.get("created_at"), "created_at")
+    _timestamp(data.get("updated_at"), "updated_at")
 
     policy = _object(data.get("policy"), "policy")
     required_policy = {
@@ -131,8 +142,8 @@ def validate_project_record(data: dict[str, Any]) -> None:
         if scene_id in scene_ids:
             raise ValueError("scenes contains duplicate scene_id values.")
         scene_ids.add(scene_id)
-        _text(scene.get("created_at"), f"scenes[{index}].created_at", 64)
-        _text(scene.get("updated_at"), f"scenes[{index}].updated_at", 64)
+        _timestamp(scene.get("created_at"), f"scenes[{index}].created_at")
+        _timestamp(scene.get("updated_at"), f"scenes[{index}].updated_at")
         _nullable_text(scene.get("status_note"), f"scenes[{index}].status_note", 1000)
         _text(scene.get("purpose"), f"scenes[{index}].purpose", 500)
         _text(scene.get("visual_description"), f"scenes[{index}].visual_description", 4000)
@@ -156,7 +167,7 @@ def validate_project_record(data: dict[str, Any]) -> None:
             asset_path = asset.get("path")
             _safe_relative_asset_path(asset_path, f"scenes[{index}].assets[{asset_index}].path")
             _text(asset.get("description", ""), "asset.description", 1000) if asset.get("description") else None
-            _text(asset.get("registered_at"), "asset.registered_at", 64)
+            _timestamp(asset.get("registered_at"), f"scenes[{index}].assets[{asset_index}].registered_at")
         _quality(scene.get("quality_control"), f"scenes[{index}].quality_control", QUALITY_STATUSES, 50)
 
     edit = _object(data.get("edit_plan"), "edit_plan")
