@@ -25,6 +25,31 @@ class DeepProjectValidationTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.get_project(self.project_id)
 
+    def test_rejects_malformed_or_timezone_naive_timestamps(self):
+        mutations = (
+            lambda data: data.update(created_at="not-a-timestamp"),
+            lambda data: data.update(updated_at="2026-12-25T10:00:00"),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                self.corrupt_and_assert_rejected(mutate)
+                self.project = self.workspace.create_project("Fresh timestamp fixture")
+                self.project_id = self.project["project_id"]
+                self.path = self.workspace.root / f"{self.project_id}.json"
+
+        self.workspace.add_scene(self.project_id, 1, "Scene", "Description")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][0].update(created_at="yesterday")
+        )
+        self.project = self.workspace.create_project("Fresh asset timestamp fixture")
+        self.project_id = self.project["project_id"]
+        self.path = self.workspace.root / f"{self.project_id}.json"
+        self.workspace.add_scene(self.project_id, 1, "Scene", "Description")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/frame.png")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][0]["assets"][0].update(registered_at="invalid")
+        )
+
     def test_rejects_invalid_top_level_project_metadata(self):
         mutations = (
             lambda data: data.pop("title"),
