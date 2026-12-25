@@ -44,6 +44,14 @@ class DeepProjectValidationTests(unittest.TestCase):
             lambda data: data["scenes"][0]["assets"][0].update(path="../outside.png")
         )
 
+    def test_rejects_reference_asset_path_traversal(self):
+        def mutate(data):
+            data["references"]["characters"] = [{
+                "name": "Hero", "description": "A hero",
+                "reference_prompt": None, "asset_path": "../outside.png",
+            }]
+        self.corrupt_and_assert_rejected(mutate)
+
     def test_rejects_edit_sequence_for_unknown_scene(self):
         self.corrupt_and_assert_rejected(
             lambda data: data["edit_plan"].update(sequence=[99])
