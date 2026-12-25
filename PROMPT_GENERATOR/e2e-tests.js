@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js","./character-studio.js","./visual-assets.js","./continuity-monitor.js"];
+  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js","./character-studio.js","./visual-assets.js","./continuity-monitor.js","./generation-bridge.js"];
   let latest = null;
   const checks = [];
   const add = (name, pass, detail, severity="FAIL") => checks.push({name, status:pass?"PASS":severity==="WARN"?"WARN":"FAIL", detail});
@@ -55,7 +55,7 @@
       }
       const missing=[...refs].filter(id=>!ids.has(id));
       add("DOM references resolve",missing.length===0,missing.length?"Missing IDs: "+missing.join(", "):refs.size+" referenced IDs exist in index.html.");
-      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"],compat=sources["./compatibility.js"],intel=sources["./production-intelligence.js"],character=sources["./character-studio.js"],visual=sources["./visual-assets.js"],continuity=sources["./continuity-monitor.js"];
+      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"],compat=sources["./compatibility.js"],intel=sources["./production-intelligence.js"],character=sources["./character-studio.js"],visual=sources["./visual-assets.js"],continuity=sources["./continuity-monitor.js"],bridge=sources["./generation-bridge.js"];
       add("Seven prompt output sections",["direction","story","characterPrompt","imagePrompts","scenes","modelNotes","qc"].every(id=>ids.has(id)),"All seven output containers are present.");
       add("Seven workflow stages and manual approvals",/stages\s*=\s*\[/.test(wf)&&/\["package","Package"\]/.test(wf)&&/APPROVED/.test(wf)&&/workflow-approve/.test(wf),"Workflow source contains seven named stages and explicit approval action.");
       add("Asset storage and review controls",/indexedDB\.open/.test(assets)&&/image\//.test(assets)&&/video\//.test(assets)&&/PENDING/.test(assets)&&/APPROVED/.test(assets)&&/asset-manifest\.json/.test(assets),"IndexedDB, image/video intake, review states, and manifest export are present.");
@@ -88,6 +88,11 @@
       if(window.AEXContinuityMonitorTest?.audit){
         const audit=await window.AEXContinuityMonitorTest.audit();
         add("V12 continuity audit runtime",audit.schema==="AEX-CONTINUITY-AUDIT-V12"&&audit.summary.total>=3&&audit.checks.some(c=>c.title==="Approved character reference")&&audit.checks.every(c=>typeof c.detail==="string"),"Audit completed against the current local inventory: "+audit.summary.blockers+" blockers, "+audit.summary.warnings+" warnings, "+audit.summary.passed+" passed; no media records modified.");
+      }
+      add("V13 generation bridge source and UI",!!bridge&&/AEX-GENERATION-BRIDGE-V13/.test(bridge)&&/modelAdaptationNotes/.test(bridge)&&ids.has("v13-build")&&ids.has("v13-json")&&ids.has("v13-md"),"Scene prompt bundling, model-neutral notes, readiness checks, and JSON/Markdown export are linked.");
+      if(window.AEXGenerationBridgeTest?.build){
+        const build=await window.AEXGenerationBridgeTest.build();
+        add("V13 generation bridge runtime",build.schema==="AEX-GENERATION-BRIDGE-V13"&&build.scenes.length>0&&build.scenes.every(s=>Array.isArray(s.continuityLocks)&&Array.isArray(s.referenceAssets))&&build.execution.externalModelCalled===false,"Built "+build.scenes.length+" scene packages; readiness "+build.readiness.status+"; no external model called.");
       }
       add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
       if(window.AEXPackageTest?.makeZip){
