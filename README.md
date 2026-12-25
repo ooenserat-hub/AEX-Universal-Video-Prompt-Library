@@ -47,6 +47,7 @@ The repository includes the prompt library and a local production workspace (V2�
 - [Scene Image Prompts Master](PROMPT_LIBRARY/SCENE_IMAGE_PROMPTS_MASTER.md) — creates character, location, prop, and scene-keyframe image prompts.
 - [Scene Video Prompts Master](PROMPT_LIBRARY/SCENE_VIDEO_PROMPTS_MASTER.md) — creates one motion-specific video prompt per approved shot.
 - [Character Reference Prompts Master](PROMPT_LIBRARY/CHARACTER_REFERENCE_PROMPTS_MASTER.md) — creates canonical character bibles and reference-view prompts.
+- [Location & Environment Prompts Master](PROMPT_LIBRARY/LOCATION_ENVIRONMENT_PROMPTS_MASTER.md) — creates location bibles, spatial maps, and environment-reference prompts.
 - [Prompt library index](PROMPT_LIBRARY/INDEX.md)
 - [Negative prompt toolkit](PROMPT_LIBRARY/NEGATIVE_PROMPT_TOOLKIT.md)
 - [30 precise camera movements](CAMERA_MOVEMENTS/30_PRECISE_CAMERA_MOVES.md)
