@@ -4,6 +4,7 @@ This module validates metadata only. It never reads or executes referenced asset
 """
 from __future__ import annotations
 
+from pathlib import PurePosixPath
 from typing import Any
 
 BRIEF_LIMITS = {
@@ -45,6 +46,15 @@ def _nullable_text(value: Any, field: str, maximum: int) -> None:
         _text(value, field, maximum)
 
 
+def _safe_relative_asset_path(value: Any, field: str) -> None:
+    if value is None:
+        return
+    _text(value, field, 500)
+    rel = PurePosixPath(value)
+    if rel.is_absolute() or ".." in rel.parts or "\\\\" in value:
+        raise ValueError(f"{field} must be a safe relative POSIX path.")
+
+
 def _string_list(value: Any, field: str, maximum_items: int) -> None:
     items = _list(value, field, maximum_items)
     for index, item in enumerate(items):
@@ -84,7 +94,7 @@ def validate_project_record(data: dict[str, Any]) -> None:
             seen.add(name.casefold())
             _text(item.get("description"), f"references.{key}[{index}].description", 4000)
             _nullable_text(item.get("reference_prompt"), f"references.{key}[{index}].reference_prompt", 8000)
-            _nullable_text(item.get("asset_path"), f"references.{key}[{index}].asset_path", 500)
+            _safe_relative_asset_path(item.get("asset_path"), f"references.{key}[{index}].asset_path")
 
     settings = _object(data.get("production_settings"), "production_settings")
     for key, limit in SETTING_LIMITS.items():
