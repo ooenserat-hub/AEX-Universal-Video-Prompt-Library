@@ -45,6 +45,41 @@ class DeepProjectValidationTests(unittest.TestCase):
                 self.project_id = self.project["project_id"]
                 self.path = self.workspace.root / f"{self.project_id}.json"
 
+    def test_rejects_duplicate_scene_and_asset_ids(self):
+        self.workspace.add_scene(self.project_id, 1, "First", "Description")
+        self.workspace.add_scene(self.project_id, 2, "Second", "Description")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][1].update(
+                scene_id=data["scenes"][0]["scene_id"]
+            )
+        )
+
+        self.project = self.workspace.create_project("Asset identity fixture")
+        self.project_id = self.project["project_id"]
+        self.path = self.workspace.root / f"{self.project_id}.json"
+        self.workspace.add_scene(self.project_id, 1, "Scene", "Description")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/one.png")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/two.png")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][0]["assets"][1].update(
+                asset_id=data["scenes"][0]["assets"][0]["asset_id"]
+            )
+        )
+
+    def test_rejects_invalid_scene_timestamps_and_status_notes(self):
+        self.workspace.add_scene(self.project_id, 1, "Scene", "Description")
+        for mutate in (
+            lambda data: data["scenes"][0].update(created_at=""),
+            lambda data: data["scenes"][0].update(updated_at=""),
+            lambda data: data["scenes"][0].update(status_note="x" * 1001),
+        ):
+            with self.subTest(mutation=mutate):
+                self.corrupt_and_assert_rejected(mutate)
+                self.project = self.workspace.create_project("Fresh scene fixture")
+                self.project_id = self.project["project_id"]
+                self.path = self.workspace.root / f"{self.project_id}.json"
+                self.workspace.add_scene(self.project_id, 1, "Scene", "Description")
+
     def test_rejects_wrong_brief_shape(self):
         self.corrupt_and_assert_rejected(lambda data: data.update(brief=[]))
 
