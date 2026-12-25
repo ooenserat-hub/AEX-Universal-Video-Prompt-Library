@@ -145,14 +145,17 @@ class ProductionWorkspace:
             if scene.get("status") not in SCENE_STATUSES:
                 raise InvalidProjectData("Scene record has an unsupported status.")
 
-        if data["status"] == "approved_for_generation" and not approval["generation"]:
-            raise InvalidProjectData("Approved project is missing its generation approval.")
+        if approval["generation"] != (data["status"] == "approved_for_generation"):
+            raise InvalidProjectData("Generation approval flag and project status are inconsistent.")
         if not approval["generation"] and any(
                 scene["status"] == "approved_for_generation" for scene in scenes):
             raise InvalidProjectData("Scene approval exists without project generation approval.")
         if data["status"] == "awaiting_approval" and any(
                 scene["status"] != "awaiting_approval" for scene in scenes):
             raise InvalidProjectData("Awaiting-approval project has inconsistent scene states.")
+        if data["status"] != "awaiting_approval" and any(
+                scene["status"] == "awaiting_approval" for scene in scenes):
+            raise InvalidProjectData("Scene approval state exists outside the project approval gate.")
         try:
             validate_project_record(data)
         except ValueError as exc:
@@ -379,6 +382,10 @@ class ProductionWorkspace:
     def record_scene_status(self, project_id: str, scene_number: int, status: str, note: str | None = None) -> dict[str, Any]:
         if status not in SCENE_STATUSES:
             raise InvalidProjectData(f"Unsupported scene status: {status}")
+        if status in {"awaiting_approval", "approved_for_generation"}:
+            raise InvalidProjectData(
+                "Use the project-level approval workflow to set approval-gate scene states."
+            )
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
         if status in {"generated", "ready_for_edit", "editing", "edited", "qc_passed"} and not scene.get("assets"):
