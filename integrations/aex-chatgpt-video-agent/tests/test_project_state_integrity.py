@@ -116,6 +116,14 @@ class ProjectStateIntegrityTests(unittest.TestCase):
                 self.project_id = self.project["project_id"]
                 self.path = self.workspace.root / f"{self.project_id}.json"
 
+    def test_empty_brief_and_settings_updates_preserve_existing_approval(self):
+        self.approve_single_scene_project()
+        self.workspace.update_brief(self.project_id)
+        self.workspace.update_production_settings(self.project_id)
+        updated = self.workspace.get_project(self.project_id)
+        self.assertTrue(updated["approval"]["generation"])
+        self.assertEqual(updated["status"], "approved_for_generation")
+
     def test_adding_scene_after_approval_revokes_approval_for_all_scenes(self):
         self.approve_single_scene_project()
         self.workspace.add_scene(
