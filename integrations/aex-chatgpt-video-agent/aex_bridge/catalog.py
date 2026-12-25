@@ -101,7 +101,7 @@ class SourceCatalog:
         return result
 
     def _resolve_allowed(self, relative_path: str) -> tuple[Path, dict[str, Any]]:
-        if relative_path not in self._entries:
+        if not isinstance(relative_path, str) or relative_path not in self._entries:
             raise SourcePathError("Requested file is not in the source allowlist.")
         candidate = (self.root / relative_path).resolve(strict=True)
         if not candidate.is_relative_to(self.root):
