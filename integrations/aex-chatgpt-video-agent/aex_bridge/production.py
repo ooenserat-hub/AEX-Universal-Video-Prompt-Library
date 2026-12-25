@@ -422,10 +422,42 @@ class ProductionWorkspace:
         scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
                                 "path": rel.as_posix(), "description": description,
                                 "registered_at": _utc_now()})
-        # Generated output assets do not alter approved production inputs.
-        # Reference assets do, so they revoke stale generation approval.
-        if asset_type in {"character_reference", "location_reference"}:
-            self._invalidate_generation_approval(project)
+        self._invalidate_generation_approval(project)
+        scene["updated_at"] = _utc_now()
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+
+    @_workspace_locked
+    def register_generated_scene_asset(self, project_id: str, scene_number: int, asset_type: str,
+                                       relative_path: str, description: str = "") -> dict[str, Any]:
+        """Register an existing generated output without revoking its generation approval."""
+        allowed_types = {"image", "video", "audio", "voiceover", "music", "thumbnail"}
+        if not isinstance(asset_type, str) or asset_type not in allowed_types:
+            raise InvalidProjectData("Unsupported generated asset_type.")
+        relative_path = _clean_text(relative_path, "relative_path", 500)
+        try:
+            _safe_relative_asset_path(relative_path, "relative_path")
+            rel = PurePosixPath(relative_path)
+            asset_file = (self.root / rel.as_posix()).resolve(strict=True)
+        except (ValueError, OSError) as exc:
+            raise InvalidProjectData("Generated asset must exist inside the workspace.") from exc
+        if not asset_file.is_relative_to(self.root) or not asset_file.is_file():
+            raise InvalidProjectData("Generated asset must be a regular file inside the workspace.")
+        project = self._read(project_id)
+        if project["status"] != "approved_for_generation" or not project["approval"]["generation"]:
+            raise InvalidProjectData("Generated assets require an approved project.")
+        scene = self._find_scene(project, scene_number)
+        if scene["status"] != "approved_for_generation":
+            raise InvalidProjectData("Generated assets require an approved scene.")
+        if len(scene["assets"]) >= 500:
+            raise InvalidProjectData("A scene cannot contain more than 500 assets.")
+        if not isinstance(description, str):
+            raise InvalidProjectData("description must be text.")
+        description = description.strip()[:1000]
+        scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
+                                "path": rel.as_posix(), "description": description,
+                                "registered_at": _utc_now()})
         scene["updated_at"] = _utc_now()
         project["updated_at"] = _utc_now()
         return self._write(project)

@@ -19,6 +19,11 @@ from ipaddress import ip_address
 
 from .production import InvalidProjectData, ProjectNotFound
 
+
+class GenerationError(RuntimeError):
+    """A local media generation or artifact retrieval failure."""
+
+
 MAX_WORKFLOW_BYTES = 16 * 1024 * 1024
 MAX_OUTPUT_BYTES = 2 * 1024 * 1024 * 1024
 ALLOWED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
@@ -32,10 +37,6 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 _LOCAL_OPENER = build_opener(ProxyHandler({}), _NoRedirect)
-
-
-class GenerationError(RuntimeError):
-    """A local media generation or artifact retrieval failure."""
 
 
 def _local_comfyui_url() -> str:
@@ -156,7 +157,7 @@ class LocalMediaGenerationEngine:
 
     def _workflow_config(self, workflow_name: str, media_kind: str) -> dict[str, Any]:
         name = _safe_name(workflow_name, "workflow_name")
-        workflow_root = Path(os.environ.get("AEX_WORKFLOW_DIR", self.root / "workflows")).expanduser().resolve()
+        workflow_root = Path(os.environ.get("AEX_WORKFLOW_DIR", Path(__file__).resolve().parents[1] / "workflows")).expanduser().resolve()
         path = (workflow_root / (name + ".json")).resolve()
         if not path.is_relative_to(workflow_root) or not path.is_file():
             raise GenerationError(f"Workflow template not found: {name}.json")
@@ -175,10 +176,10 @@ class LocalMediaGenerationEngine:
         return config
 
     @staticmethod
-    def _apply_binding(workflow: dict[str, Any], binding: Any, value: Any, label: str) -> None:
+    def _apply_binding(workflow: dict[str, Any], binding: Any, value: Any, label: str, required: bool = False) -> None:
         if not isinstance(binding, dict):
-            if value is not None:
-                raise GenerationError(f"Workflow is missing the {label} binding.")
+            if required:
+                raise GenerationError(f"Workflow is missing the required {label} binding.")
             return
         node_id, input_name = binding.get("node_id"), binding.get("input")
         if not isinstance(node_id, str) or not isinstance(input_name, str):
@@ -210,7 +211,7 @@ class LocalMediaGenerationEngine:
         config = self._workflow_config(workflow_name, media_kind)
         workflow = json.loads(json.dumps(config["workflow"]))
         bindings = config["bindings"]
-        self._apply_binding(workflow, bindings.get("positive_prompt"), prompt, "positive_prompt")
+        self._apply_binding(workflow, bindings.get("positive_prompt"), prompt, "positive_prompt", required=True)
         self._apply_binding(workflow, bindings.get("negative_prompt"), scene.get("negative_prompt"), "negative_prompt")
         seed_binding = bindings.get("seed")
         if seed_binding:
@@ -244,7 +245,7 @@ class LocalMediaGenerationEngine:
             destination = target / filename
             size = client.download_output(item, destination)
             relative = destination.relative_to(self.root).as_posix()
-            self.workspace.register_scene_asset(
+            self.workspace.register_generated_scene_asset(
                 project_id, scene_number, media_kind, relative,
                 f"Generated locally by ComfyUI workflow {workflow_name}; prompt_id={prompt_id}",
             )

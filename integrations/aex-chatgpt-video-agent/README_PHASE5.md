@@ -24,7 +24,7 @@ The bridge does not install models or custom nodes. Their licenses, compatibilit
 ## Environment
 
 - AEX_WORKSPACE_PATH: local production workspace; defaults to workspaces/.
-- AEX_WORKFLOW_DIR: directory containing trusted workflow JSON templates; defaults to <workspace>/workflows.
+- AEX_WORKFLOW_DIR: directory containing trusted workflow JSON templates; defaults to the integration workflows/ directory.
 - AEX_COMFYUI_URL: local ComfyUI URL; defaults to http://127.0.0.1:8188.
 
 The ComfyUI endpoint is restricted to localhost or a loopback IP, HTTP only, without credentials, path, query, fragment, proxy use, or redirects. Remote ComfyUI endpoints are intentionally rejected.

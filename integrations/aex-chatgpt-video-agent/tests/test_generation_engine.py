@@ -56,7 +56,7 @@ class FakeWorkspace:
     def get_project(self, project_id):
         return self.project
 
-    def register_scene_asset(self, project_id, scene_number, kind, path, description):
+    def register_generated_scene_asset(self, project_id, scene_number, kind, path, description):
         self.registered.append((kind, path, description))
         self.project["scenes"][0]["assets"].append({"type": kind, "path": path})
 
@@ -119,7 +119,9 @@ class GenerationTests(unittest.TestCase):
             workspace.save_scene_prompts(project_id, 1, "Image prompt", "Video prompt")
             workspace.mark_awaiting_approval(project_id)
             workspace.approve_generation(project_id, "APPROVE GENERATION")
-            workspace.register_scene_asset(project_id, 1, "video", project_id + "/assets/clip.mp4", "Generated clip")
+            generated = Path(tmp) / project_id / "assets" / "clip.mp4"
+            generated.parent.mkdir(parents=True); generated.write_bytes(b"clip")
+            workspace.register_generated_scene_asset(project_id, 1, "video", project_id + "/assets/clip.mp4", "Generated clip")
             saved = workspace.get_project(project_id)
             self.assertTrue(saved["approval"]["generation"])
             self.assertEqual(saved["status"], "approved_for_generation")
