@@ -1,0 +1,130 @@
+{
+  "schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+  "source_repository": "ooenserat-hub/AEX-Universal-Video-Prompt-Library",
+  "source_ref": "main",
+  "source_commit": "237f45213dd033309af1217c84637afed6c8b5df",
+  "access_mode": "READ_ONLY",
+  "network_access_at_runtime": false,
+  "files": [
+    {
+      "path": "README.md",
+      "role": "repository_overview",
+      "git_blob_sha": "2252c5eebc186e7d2dfb844055d669fbb1899ec6"
+    },
+    {
+      "path": "MASTER_SYSTEM/AEX_MASTER_PROMPT.md",
+      "role": "master_system",
+      "git_blob_sha": "4ade55de276697b91ca29de52913808ed64d37a4"
+    },
+    {
+      "path": "MASTER_SYSTEM/GLOBAL_QUALITY_RULES.md",
+      "role": "quality_rules",
+      "git_blob_sha": "6bd133e74683c7c5a394ed0eae079b610c93d2ec"
+    },
+    {
+      "path": "PROMPT_GENERATOR/AEX_PROMPT_GENERATOR_MASTER.md",
+      "role": "prompt_generator_master",
+      "git_blob_sha": "fc73708ceca50a555ddc4351467f4c12868021c3"
+    },
+    {
+      "path": "PROMPT_LIBRARY/INDEX.md",
+      "role": "prompt_index",
+      "git_blob_sha": "8e837a2e54c6537d951420ac280bc0d616cde159"
+    },
+    {
+      "path": "PROMPT_LIBRARY/INTEGRATION_AUDIT_REPORT.md",
+      "role": "integration_audit",
+      "git_blob_sha": "7610818ab112582d1f38bb51792560bc4ea54004"
+    },
+    {
+      "path": "PROMPT_LIBRARY/STORY_TO_SCENES_MASTER_PROMPT.md",
+      "role": "story_to_scenes",
+      "git_blob_sha": "cf5ae8abcf2744d0c4502e5123b300315e489133"
+    },
+    {
+      "path": "PROMPT_LIBRARY/CHARACTER_REFERENCE_PROMPTS_MASTER.md",
+      "role": "character_reference",
+      "git_blob_sha": "73598e5a402293bafcce80612dbcc18c68e2afae"
+    },
+    {
+      "path": "PROMPT_LIBRARY/LOCATION_ENVIRONMENT_PROMPTS_MASTER.md",
+      "role": "location_environment",
+      "git_blob_sha": "7608e47dabee4098303bd374cf1f1933e7416510"
+    },
+    {
+      "path": "PROMPT_LIBRARY/SCENE_IMAGE_PROMPTS_MASTER.md",
+      "role": "scene_image",
+      "git_blob_sha": "664656383e5d4f86d02aa92471ef3c03da9beb17"
+    },
+    {
+      "path": "PROMPT_LIBRARY/SCENE_VIDEO_PROMPTS_MASTER.md",
+      "role": "scene_video",
+      "git_blob_sha": "bddebcaa639be46e9ab96f8e485fd5d323f719c4"
+    },
+    {
+      "path": "PROMPT_LIBRARY/DIALOGUE_VOICE_PROMPTS_MASTER.md",
+      "role": "dialogue_voice",
+      "git_blob_sha": "4469ff098b1e4c18b39a14ffcbd0374f47904655"
+    },
+    {
+      "path": "PROMPT_LIBRARY/SOUND_DESIGN_PROMPTS_MASTER.md",
+      "role": "sound_design",
+      "git_blob_sha": "b923fece56ba23283437344d0c4bdee93b2aefd1"
+    },
+    {
+      "path": "PROMPT_LIBRARY/VIDEO_EDITING_PROMPTS_MASTER.md",
+      "role": "video_editing",
+      "git_blob_sha": "7808ff015dfe826e70cc0cc0eeb63d1d6e01ef5"
+    },
+    {
+      "path": "PROMPT_LIBRARY/MODEL_SPECIFIC_PROMPTS_MASTER.md",
+      "role": "model_specific",
+      "git_blob_sha": "d7dfe8a75411ddbcde33e88efc199233e1f12117"
+    },
+    {
+      "path": "PROMPT_LIBRARY/QUALITY_REPAIR_PROMPTS_MASTER.md",
+      "role": "quality_repair",
+      "git_blob_sha": "3b20ec6014a13b355733518c632d098f5f217898"
+    },
+    {
+      "path": "PROMPT_GENERATOR/generation-bridge.js",
+      "role": "legacy_generation_bridge_reference",
+      "git_blob_sha": null,
+      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+    },
+    {
+      "path": "PROMPT_GENERATOR/execution-adapters.js",
+      "role": "legacy_execution_adapters_reference",
+      "git_blob_sha": null,
+      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+    },
+    {
+      "path": "PROMPT_GENERATOR/orchestrator.js",
+      "role": "legacy_orchestrator_reference",
+      "git_blob_sha": null,
+      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+    },
+    {
+      "path": "PROMPT_GENERATOR/archive-manager.js",
+      "role": "legacy_archive_reference",
+      "git_blob_sha": null,
+      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+    },
+    {
+      "path": "PROMPT_GENERATOR/workspace-v19.js",
+      "role": "v19_workspace_reference",
+      "git_blob_sha": null,
+      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+    },
+    {
+      "path": "PROMPT_GENERATOR/workspace-viewer-v20.js",
+      "role": "v20_viewer_reference",
+      "git_blob_sha": "854d4ce6e4ce1ca0f36145d26df22439eea72677"
+    }
+  ],
+  "notes": [
+    "The original AEX repository is an upstream source and is never modified by this package.",
+    "The listed JavaScript modules are read as integration references only; they are not executed by this Python catalog.",
+    "Files without a known blob SHA must be pinned after the user's local checkout is verified."
+  ]
+}
