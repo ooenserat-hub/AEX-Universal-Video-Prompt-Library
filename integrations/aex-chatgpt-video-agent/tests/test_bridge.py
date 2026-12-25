@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from aex_bridge.catalog import SourceCatalog, SourceIntegrityError, SourcePathError, git_blob_sha
 from aex_bridge.production import InvalidProjectData, ProductionWorkspace
@@ -77,6 +78,18 @@ class ProductionTests(unittest.TestCase):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         with self.assertRaises(InvalidProjectData):
             self.workspace.register_scene_asset(self.project_id, 1, "image", "../../outside.png")
+
+    def test_edit_plan_rejects_more_than_validator_limit_before_writing(self):
+        sequence = list(range(1, 10002))
+        fake_project = {
+            "scenes": [{"scene_number": number} for number in sequence],
+            "updated_at": "2026-12-25T00:00:00+00:00",
+        }
+        with patch.object(self.workspace, "_read", return_value=fake_project), \
+             patch.object(self.workspace, "_write") as write:
+            with self.assertRaises(InvalidProjectData):
+                self.workspace.set_edit_plan(self.project_id, sequence)
+            write.assert_not_called()
 
     def test_windows_drive_asset_paths_rejected_at_registration(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
