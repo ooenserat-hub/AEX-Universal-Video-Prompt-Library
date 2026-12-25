@@ -18,7 +18,7 @@ A local, JSON-backed production workspace and seven additional MCP tools.
 The original four read-only AEX source tools remain.
 
 ## Workspace
-By default, project JSON files are stored under `./workspaces`.
+By default, project JSON files are stored under the integration package's `workspaces/` directory (next to `aex_bridge/`).
 Set `AEX_WORKSPACE_PATH` to an absolute local directory to change this location.
 
 ## Example workflow
