@@ -64,7 +64,7 @@ class SourceCatalog:
         if not isinstance(files, list):
             raise CatalogError("Source manifest files must be a list.")
         if len(files) > MAX_MANIFEST_ENTRIES:
-            raise CatalogError(f"Source manifest cannot contain more than {MAX_MANIFEST_ENTRIES} entries.")
+            raise CatalogError(f"Source manifest exceeds the maximum of {MAX_MANIFEST_ENTRIES} entries.")
         self._entries = {}
         roles = set()
         for index, item in enumerate(files):
