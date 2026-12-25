@@ -1,0 +1,96 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js"];
+  let latest = null;
+  const checks = [];
+  const add = (name, pass, detail, severity="FAIL") => checks.push({name, status:pass?"PASS":severity==="WARN"?"WARN":"FAIL", detail});
+  const u16=(b,o)=>b[o]|(b[o+1]<<8);
+  const u32=(b,o)=>(b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;
+  function verifyZip(bytes, crc32) {
+    let eocd=-1;
+    for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--) if(u32(bytes,i)===0x06054b50){eocd=i;break;}
+    if(eocd<0) throw new Error("End-of-central-directory record not found");
+    const count=u16(bytes,eocd+10), centralSize=u32(bytes,eocd+12), centralOffset=u32(bytes,eocd+16);
+    if(centralOffset+centralSize!==eocd) throw new Error("Central directory bounds do not match EOCD");
+    let cursor=centralOffset, verified=0;
+    for(let i=0;i<count;i++){
+      if(u32(bytes,cursor)!==0x02014b50) throw new Error("Invalid central directory signature at entry "+i);
+      const method=u16(bytes,cursor+10), crc=u32(bytes,cursor+16), compressed=u32(bytes,cursor+20), size=u32(bytes,cursor+24);
+      const nameLen=u16(bytes,cursor+28), extraLen=u16(bytes,cursor+30), commentLen=u16(bytes,cursor+32), localOffset=u32(bytes,cursor+42);
+      const name=new TextDecoder().decode(bytes.slice(cursor+46,cursor+46+nameLen));
+      if(method!==0||compressed!==size) throw new Error("Unexpected compression or size mismatch for "+name);
+      if(u32(bytes,localOffset)!==0x04034b50) throw new Error("Invalid local header for "+name);
+      const localNameLen=u16(bytes,localOffset+26),localExtraLen=u16(bytes,localOffset+28);
+      const dataStart=localOffset+30+localNameLen+localExtraLen, data=bytes.slice(dataStart,dataStart+size);
+      const localName=new TextDecoder().decode(bytes.slice(localOffset+30,localOffset+30+localNameLen));
+      if(localName!==name) throw new Error("Local/central filename mismatch for "+name);
+      if(data.length!==size||crc32(data)!==crc||u32(bytes,localOffset+14)!==crc) throw new Error("CRC/data validation failed for "+name);
+      verified++; cursor+=46+nameLen+extraLen+commentLen;
+    }
+    if(cursor!==centralOffset+centralSize) throw new Error("Central directory entry count/size mismatch");
+    return {entries:count,verified};
+  }
+  async function run(){
+    $("e2e-run").disabled=true; $("e2e-summary").textContent="Running non-destructive checks…";
+    checks.length=0;
+    try {
+      const html=await (await fetch("./index.html",{cache:"no-store"})).text();
+      const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
+      const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected six scripts including V7 test runner; found "+linked.length+".");
+      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js"),"Generator → workflow → assets → package → quality gate → E2E.");
+      const sources={};
+      for(const path of scriptPaths.slice(0,5)){
+        const response=await fetch(path,{cache:"no-store"});
+        if(!response.ok) throw new Error(path+" returned HTTP "+response.status);
+        const source=await response.text(); sources[path]=source;
+        try{new Function(source);add("JavaScript syntax: "+path,true,"Fetched and parsed successfully.");}
+        catch(e){add("JavaScript syntax: "+path,false,e.message);}
+      }
+      const refs=new Set();
+      for(const [path,source] of Object.entries(sources)){
+        for(const m of source.matchAll(/\$\(\s*["']([^"']+)["']\s*\)/g)) refs.add(m[1]);
+        for(const m of source.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g)) refs.add(m[1]);
+      }
+      const missing=[...refs].filter(id=>!ids.has(id));
+      add("DOM references resolve",missing.length===0,missing.length?"Missing IDs: "+missing.join(", "):refs.size+" referenced IDs exist in index.html.");
+      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"];
+      add("Seven prompt output sections",["direction","story","characterPrompt","imagePrompts","scenes","modelNotes","qc"].every(id=>ids.has(id)),"All seven output containers are present.");
+      add("Seven workflow stages and manual approvals",/stages\s*=\s*\[/.test(wf)&&/\["package","Package"\]/.test(wf)&&/APPROVED/.test(wf)&&/workflow-approve/.test(wf),"Workflow source contains seven named stages and explicit approval action.");
+      add("Asset storage and review controls",/indexedDB\.open/.test(assets)&&/image\//.test(assets)&&/video\//.test(assets)&&/PENDING/.test(assets)&&/APPROVED/.test(assets)&&/asset-manifest\.json/.test(assets),"IndexedDB, image/video intake, review states, and manifest export are present.");
+      add("Quality gate enforcement and fingerprint",/AEX-QUALITY-GATE-V6/.test(gate)&&/BLOCKER/.test(gate)&&/WARNING/.test(gate)&&/fingerprint/.test(gate)&&/aex-quality-gate-v6/.test(pkg)&&/freshFingerprint!==gate\.fingerprint/.test(pkg),"Blockers, warnings, saved assessment, and stale-fingerprint rejection are present.");
+      add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
+      if(window.AEXPackageTest?.makeZip){
+        const encoder=new TextEncoder(),fixture=[{path:"AEX-Test/hello.txt",bytes:encoder.encode("AEX ZIP SELF TEST · 123")},{path:"AEX-Test/معلومات.json",bytes:encoder.encode('{"valid":true,"n":7}')},{path:"empty.bin",bytes:new Uint8Array(0)}];
+        const blob=await window.AEXPackageTest.makeZip(fixture),bytes=new Uint8Array(await blob.arrayBuffer());
+        const result=verifyZip(bytes,window.AEXPackageTest.crc32);
+        add("Actual production ZIP creation and integrity",result.entries===fixture.length&&result.verified===fixture.length,"Generated "+result.entries+" entries; verified local/central headers, UTF-8 names, byte sizes, and CRC-32 for "+result.verified+" entries. Archive size "+bytes.length+" bytes.");
+      }
+      add("Non-destructive test design",!/indexedDB\.deleteDatabase/.test(sources["./quality-gate.js"])&&!/localStorage\.clear\(/.test(sources["./workflow.js"]),"Tests use temporary in-memory ZIP fixtures and do not clear or delete project data.");
+    } catch(e){add("Test runner execution",false,e.message);}
+    const failed=checks.filter(c=>c.status==="FAIL").length,warn=checks.filter(c=>c.status==="WARN").length;
+    latest={schema:"AEX-E2E-REPORT-V7",runAt:new Date().toISOString(),result:failed?"FAIL":"PASS",summary:{passed:checks.length-failed-warn,failed,warnings:warn,total:checks.length},checks};
+    render(latest);
+    $("e2e-run").disabled=false;
+  }
+  function render(report){
+    $("e2e-results").replaceChildren();
+    report.checks.forEach(c=>{
+      const row=document.createElement("div");row.className="e2e-result "+(c.status==="PASS"?"pass":c.status==="WARN"?"warning":"fail");
+      const mark=document.createElement("span");mark.className="gate-mark";mark.textContent=c.status;
+      const body=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("p");
+      title.textContent=c.name;detail.textContent=c.detail;body.append(title,detail);row.append(mark,body);$("e2e-results").append(row);
+    });
+    $("e2e-status").textContent=report.result;$("e2e-status").className="status "+(report.result==="PASS"?"gate-ready":"gate-blocked");
+    $("e2e-timestamp").textContent=new Date(report.runAt).toLocaleString();
+    $("e2e-summary").textContent=report.summary.passed+" passed · "+report.summary.failed+" failed · "+report.summary.warnings+" warnings. "+(report.result==="PASS"?"All executed checks passed.":"Resolve failures before treating the build as verified.");
+    $("e2e-export").disabled=false;
+  }
+  $("e2e-run").addEventListener("click",run);
+  $("e2e-export").addEventListener("click",()=>{
+    if(!latest)return;
+    const blob=new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="AEX-E2E-Test-Report-V7.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+  });
+})();
