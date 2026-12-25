@@ -122,3 +122,6 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Isolated Workspace Viewer V20** — lists staged V19 workspaces and opens their recovered prompts, workflow, generation queue, events, Quality Gate, asset metadata, and local image/video previews in a read-only view. It does not activate the project, edit recovered records, or modify active project storage.
 - [V20 Isolated Workspace Viewer validation](TESTING/V20_ISOLATED_WORKSPACE_VIEWER_VALIDATION.md) — implementation scope, read-only boundary, and remaining acceptance tests.
+
+## ChatGPT Video Agent integration
+A separate local-first MCP bridge and production workspace is available in [integrations/aex-chatgpt-video-agent](integrations/aex-chatgpt-video-agent/README.md). It reads allowlisted AEX sources and stores production metadata locally. It does not generate media, call external providers, or publish content.
