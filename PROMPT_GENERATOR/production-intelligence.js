@@ -73,6 +73,7 @@
     $("intelligence-md").disabled=false;$("intelligence-json").disabled=false;
   }
   function download(name,type,content){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
+  window.AEXProductionIntelligenceTest={build};
   $("intelligence-run").addEventListener("click",()=>{try{latest=build();render(latest);}catch(e){$("intelligence-status").textContent="BLOCKED";$("intelligence-summary").textContent=e.message;}});
   $("intelligence-json").addEventListener("click",()=>{if(latest)download("AEX-production-intelligence-v9.json","application/json;charset=utf-8",JSON.stringify(latest,null,2));});
   $("intelligence-md").addEventListener("click",()=>{if(!latest)return;const p=latest;const md=["# AEX Production Intelligence V9","", "## Brief",JSON.stringify(p.brief,null,2),"## Continuity Bible",...p.continuityBible.immutableRules.map(x=>"- **"+x.name+":** "+x.value),"## Scene Cards",...p.sceneCards.flatMap(s=>["### Scene "+s.scene+" — "+s.beat,"- Duration: "+s.duration+"s","- Action: "+s.action,"- Environment: "+s.environment,"- Camera: "+s.camera,...s.continuity.map(x=>"- "+x)]),"## Risk Register",...p.risks.map(r=>"- **"+r.level+" — "+r.title+":** "+r.action),"## Validation",JSON.stringify(p.validation,null,2),"","Status: PLANNED — NOT GENERATED — NOT REVIEWED"].join("\n");download("AEX-production-plan-v9.md","text/markdown;charset=utf-8",md);});
