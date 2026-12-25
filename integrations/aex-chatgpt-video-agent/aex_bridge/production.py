@@ -396,8 +396,12 @@ class ProductionWorkspace:
                           checks: list[str], issues: list[str]) -> dict[str, Any]:
         if status not in {"not_checked", "passed", "needs_revision", "blocked"}:
             raise InvalidProjectData("Invalid scene quality status.")
-        if not isinstance(checks, list) or not isinstance(issues, list) or not all(isinstance(x, str) and x.strip() for x in checks + issues):
-            raise InvalidProjectData("Quality checks and issues must be lists of non-empty strings.")
+        if (not isinstance(checks, list) or not isinstance(issues, list)
+                or not all(isinstance(x, str) and x.strip() and len(x) <= 2000
+                           for x in checks + issues)):
+            raise InvalidProjectData(
+                "Quality checks and issues must be non-empty strings of at most 2000 characters."
+            )
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
         scene["quality_control"] = {"status": status, "checks": checks[:50], "issues": issues[:50]}
@@ -410,8 +414,12 @@ class ProductionWorkspace:
                             checks: list[str], issues: list[str]) -> dict[str, Any]:
         if status not in {"not_started", "passed", "needs_revision", "blocked"}:
             raise InvalidProjectData("Invalid project quality status.")
-        if not isinstance(checks, list) or not isinstance(issues, list) or not all(isinstance(x, str) and x.strip() for x in checks + issues):
-            raise InvalidProjectData("Quality checks and issues must be lists of non-empty strings.")
+        if (not isinstance(checks, list) or not isinstance(issues, list)
+                or not all(isinstance(x, str) and x.strip() and len(x) <= 2000
+                           for x in checks + issues)):
+            raise InvalidProjectData(
+                "Quality checks and issues must be non-empty strings of at most 2000 characters."
+            )
         project = self._read(project_id)
         project["quality_control"] = {"status": status, "checks": checks[:100], "issues": issues[:100]}
         project["updated_at"] = _utc_now()
