@@ -115,6 +115,32 @@ class ProductionTests(unittest.TestCase):
             "not_started",
         )
 
+    def test_scene_asset_limit_rejects_overflow_without_corrupting_project(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        project = self.workspace.get_project(self.project_id)
+        project["scenes"][0]["assets"] = [
+            {
+                "asset_id": f"{index:032x}",
+                "type": "image",
+                "path": f"assets/{index}.png",
+                "description": "",
+                "registered_at": "2026-12-25T00:00:00+00:00",
+            }
+            for index in range(500)
+        ]
+        self.workspace._write(project)
+
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.register_scene_asset(
+                self.project_id, 1, "image", "assets/overflow.png"
+            )
+
+        saved = self.workspace.get_project(self.project_id)
+        self.assertEqual(len(saved["scenes"][0]["assets"]), 500)
+        self.assertEqual(
+            saved["scenes"][0]["assets"][-1]["path"], "assets/499.png"
+        )
+
     def test_approval_requires_prompts_and_exact_phrase(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         with self.assertRaises(InvalidProjectData):

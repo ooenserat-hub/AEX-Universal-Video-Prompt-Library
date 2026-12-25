@@ -366,6 +366,8 @@ class ProductionWorkspace:
         rel = PurePosixPath(relative_path)
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
+        if len(scene["assets"]) >= 500:
+            raise InvalidProjectData("A scene cannot contain more than 500 assets.")
         if not isinstance(description, str):
             raise InvalidProjectData("description must be text.")
         scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
