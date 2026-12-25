@@ -156,8 +156,20 @@
       <div id="package-message" class="workflow-message" role="status">The ZIP is assembled locally in your browser. No project files are uploaded.</div>
       <p class="disclaimer">The archive includes only data available in this browser session. It does not certify that media is technically compliant or that all stages are approved. Review the package manifest before delivery.</p>
     </section>
+\n
+    <section class="quality-gate panel" aria-label="Production quality gate">
+      <div class="section-heading"><span>06</span><div><h2>Production quality gate</h2><p>Run evidence-based readiness checks before assembling the final delivery package.</p></div></div>
+      <div class="gate-status-row"><span id="gate-status" class="status">NOT CHECKED</span><span id="gate-timestamp" class="gate-timestamp">No assessment yet</span></div>
+      <div class="gate-actions">
+        <button type="button" class="primary" id="gate-run">Run quality gate</button>
+        <button type="button" class="secondary" id="gate-export" disabled>Download QC report</button>
+      </div>
+      <div id="gate-summary" class="gate-summary">Run the assessment to inspect prompt completeness, stage approvals, asset reviews, and scene coverage.</div>
+      <div id="gate-results" class="gate-results" aria-live="polite"><p class="empty-state">No quality assessment has been run.</p></div>
+      <p class="disclaimer">The gate checks recorded project data and metadata. It does not watch videos, judge image quality, verify rights, or replace human playback and visual inspection. Any project change invalidates the previous gate result before packaging.</p>
+    </section>
 \n    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
-  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>
+  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>\n  <script src="./quality-gate.js"></script>
 </body>
 </html>
