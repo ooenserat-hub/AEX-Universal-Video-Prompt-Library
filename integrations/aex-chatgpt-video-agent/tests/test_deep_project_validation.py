@@ -76,5 +76,31 @@ class DeepProjectValidationTests(unittest.TestCase):
         self.assertEqual(loaded["edit_plan"]["sequence"], [1])
 
 
+    def test_rejects_windows_drive_asset_paths_in_references(self):
+        for unsafe_path in ("C:/outside.png", "D:\\outside.png"):
+            with self.subTest(path=unsafe_path):
+                def mutate(data):
+                    data["references"]["characters"] = [{
+                        "name": "Hero", "description": "A hero",
+                        "reference_prompt": None, "asset_path": unsafe_path,
+                    }]
+                self.corrupt_and_assert_rejected(mutate)
+
+    def test_rejects_windows_drive_asset_paths_in_scenes(self):
+        self.workspace.add_scene(self.project_id, 1, "Purpose", "Description")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/frame.png")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][0]["assets"][0].update(path="C:/outside.png")
+        )
+
+    def test_rejects_single_backslash_asset_paths(self):
+        def mutate(data):
+            data["references"]["locations"] = [{
+                "name": "City", "description": "A city",
+                "reference_prompt": None, "asset_path": "assets\\outside.png",
+            }]
+        self.corrupt_and_assert_rejected(mutate)
+
+
 if __name__ == "__main__":
     unittest.main()
