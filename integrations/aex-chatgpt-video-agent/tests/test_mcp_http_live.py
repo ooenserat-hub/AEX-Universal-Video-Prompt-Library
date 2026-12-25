@@ -74,9 +74,17 @@ class StreamableHTTPWireTests(unittest.TestCase):
                     saved = await session.call_tool(
                         "aex_save_scene_prompts",
                         {"project_id": project_id, "scene_number": 1,
-                         "image_prompt": "Warm sunrise", "video_prompt": "Slow cinematic pan"},
+                         "image_prompt": "Warm sunrise", "video_prompt": "Slow cinematic pan",
+                         "audio_prompt": "Soft morning ambience",
+                         "negative_prompt": "No text or watermark",
+                         "continuity_notes": "Keep the same sunrise palette"},
                     )
                     self.assertFalse(saved.is_error)
+                    saved_project = json.loads(saved.content[0].text)
+                    saved_scene = saved_project["scenes"][0]
+                    self.assertEqual(saved_scene["audio_prompt"], "Soft morning ambience")
+                    self.assertEqual(saved_scene["negative_prompt"], "No text or watermark")
+                    self.assertEqual(saved_scene["continuity_notes"], "Keep the same sunrise palette")
                     requested = await session.call_tool(
                         "aex_request_generation_approval", {"project_id": project_id}
                     )

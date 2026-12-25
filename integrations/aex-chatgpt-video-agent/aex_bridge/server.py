@@ -109,10 +109,24 @@ def create_server(service: BridgeService) -> MCPServer:
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False),
     )
     def aex_save_scene_prompts(
-        project_id: str, scene_number: int, image_prompt: str, video_prompt: str
+        project_id: str,
+        scene_number: int,
+        image_prompt: str,
+        video_prompt: str,
+        audio_prompt: str = "",
+        negative_prompt: str = "",
+        continuity_notes: str = "",
     ) -> str:
-        """Save prompts to the project workspace."""
-        result = workspace.save_scene_prompts(project_id, scene_number, image_prompt, video_prompt)
+        """Save all scene prompt fields to the local project workspace."""
+        result = workspace.save_scene_prompts(
+            project_id,
+            scene_number,
+            image_prompt,
+            video_prompt,
+            audio_prompt or None,
+            negative_prompt or None,
+            continuity_notes or None,
+        )
         return json.dumps(result, ensure_ascii=False, indent=2)
 
     @server.tool(
