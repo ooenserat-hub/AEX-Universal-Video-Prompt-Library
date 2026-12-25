@@ -139,6 +139,15 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.register_scene_asset(self.project_id, 1, "image", "../../outside.png")
 
+    def test_whitespace_asset_description_is_normalized_without_corrupting_project(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        saved = self.workspace.register_scene_asset(
+            self.project_id, 1, "image", "assets/blank-description.png", "   \t  "
+        )
+        self.assertEqual(saved["scenes"][0]["assets"][0]["description"], "")
+        loaded = self.workspace.get_project(self.project_id)
+        self.assertEqual(loaded["scenes"][0]["assets"][0]["description"], "")
+
     def test_windows_drive_asset_paths_rejected_at_registration(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         for unsafe_path in ("C:/outside.png", "D:\\\\outside.png"):
