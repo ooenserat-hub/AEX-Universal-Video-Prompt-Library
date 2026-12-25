@@ -73,6 +73,23 @@ class ProjectStateIntegrityTests(unittest.TestCase):
         )
         self.assertTrue(all("status_note" not in scene for scene in updated["scenes"]))
 
+    def test_generation_approval_flag_cannot_authorize_nonapproved_project(self):
+        self.add_prompted_scene(1)
+        record = self.workspace.get_project(self.project_id)
+        record["approval"]["generation"] = True
+        self.path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.get_project(self.project_id)
+
+    def test_scene_approval_gate_states_require_project_level_workflow(self):
+        self.add_prompted_scene(1)
+        for status in ("awaiting_approval", "approved_for_generation"):
+            with self.subTest(status=status):
+                with self.assertRaises(InvalidProjectData):
+                    self.workspace.record_scene_status(
+                        self.project_id, 1, status
+                    )
+
     def test_approved_project_requires_generation_approval_flag(self):
         self.add_prompted_scene(1)
         self.workspace.mark_awaiting_approval(self.project_id)
