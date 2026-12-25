@@ -10,6 +10,10 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+MAX_MANIFEST_BYTES = 1024 * 1024
+MAX_MANIFEST_ENTRIES = 100
+MAX_SOURCE_FILE_BYTES = 1024 * 1024
+
 
 class CatalogError(RuntimeError):
     """Base exception for catalog failures."""
@@ -35,8 +39,14 @@ class SourceCatalog:
         self.root = Path(repository_root).expanduser().resolve(strict=True)
         self.manifest_path = Path(manifest_path).expanduser().resolve(strict=True)
         try:
-            raw = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            with self.manifest_path.open("rb") as stream:
+                manifest_bytes = stream.read(MAX_MANIFEST_BYTES + 1)
+            if len(manifest_bytes) > MAX_MANIFEST_BYTES:
+                raise CatalogError("Source manifest exceeds the 1 MiB size limit.")
+            raw = json.loads(manifest_bytes.decode("utf-8"))
+        except CatalogError:
+            raise
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
             raise CatalogError("Source manifest must be readable UTF-8 JSON.") from exc
         if not isinstance(raw, dict):
             raise CatalogError("Source manifest root must be an object.")
@@ -53,6 +63,8 @@ class SourceCatalog:
         files = raw.get("files")
         if not isinstance(files, list):
             raise CatalogError("Source manifest files must be a list.")
+        if len(files) > MAX_MANIFEST_ENTRIES:
+            raise CatalogError(f"Source manifest exceeds the maximum of {MAX_MANIFEST_ENTRIES} entries.")
         self._entries = {}
         roles = set()
         for index, item in enumerate(files):
@@ -112,7 +124,13 @@ class SourceCatalog:
 
     def read_text(self, relative_path: str) -> str:
         path, item = self._resolve_allowed(relative_path)
-        data = path.read_bytes()
+        try:
+            with path.open("rb") as stream:
+                data = stream.read(MAX_SOURCE_FILE_BYTES + 1)
+        except OSError as exc:
+            raise CatalogError(f"Source file could not be read: {relative_path}") from exc
+        if len(data) > MAX_SOURCE_FILE_BYTES:
+            raise CatalogError(f"Source file exceeds the 1 MiB size limit: {relative_path}")
         expected = item.get("git_blob_sha")
         if expected:
             actual = git_blob_sha(data)
