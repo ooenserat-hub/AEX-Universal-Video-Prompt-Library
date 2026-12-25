@@ -43,6 +43,7 @@ The repository includes the prompt library and a local production workspace (V2â
 
 ## Prompt engineering resources
 - [100 reusable video prompts](PROMPT_LIBRARY/100_REUSABLE_VIDEO_PROMPTS.md)
+- [Story-to-Scenes Master Prompt](PROMPT_LIBRARY/STORY_TO_SCENES_MASTER_PROMPT.md) â€” converts an idea or story into a timed scene and shot plan.
 - [Prompt library index](PROMPT_LIBRARY/INDEX.md)
 - [Negative prompt toolkit](PROMPT_LIBRARY/NEGATIVE_PROMPT_TOOLKIT.md)
 - [30 precise camera movements](CAMERA_MOVEMENTS/30_PRECISE_CAMERA_MOVES.md)
