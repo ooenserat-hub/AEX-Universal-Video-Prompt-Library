@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js"];
+  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js"];
   let latest = null;
   const checks = [];
   const add = (name, pass, detail, severity="FAIL") => checks.push({name, status:pass?"PASS":severity==="WARN"?"WARN":"FAIL", detail});
@@ -38,10 +38,10 @@
       const html=await (await fetch("./index.html",{cache:"no-store"})).text();
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
-      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected six scripts including V7 test runner; found "+linked.length+".");
-      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js"),"Generator → workflow → assets → package → quality gate → E2E.");
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected seven scripts including V7 and V8 diagnostics; found "+linked.length+".");
+      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility.");
       const sources={};
-      for(const path of scriptPaths.slice(0,5)){
+      for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
         const response=await fetch(path,{cache:"no-store"});
         if(!response.ok) throw new Error(path+" returned HTTP "+response.status);
         const source=await response.text(); sources[path]=source;
@@ -55,7 +55,7 @@
       }
       const missing=[...refs].filter(id=>!ids.has(id));
       add("DOM references resolve",missing.length===0,missing.length?"Missing IDs: "+missing.join(", "):refs.size+" referenced IDs exist in index.html.");
-      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"];
+      const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"],compat=sources["./compatibility.js"];
       add("Seven prompt output sections",["direction","story","characterPrompt","imagePrompts","scenes","modelNotes","qc"].every(id=>ids.has(id)),"All seven output containers are present.");
       add("Seven workflow stages and manual approvals",/stages\s*=\s*\[/.test(wf)&&/\["package","Package"\]/.test(wf)&&/APPROVED/.test(wf)&&/workflow-approve/.test(wf),"Workflow source contains seven named stages and explicit approval action.");
       add("Asset storage and review controls",/indexedDB\.open/.test(assets)&&/image\//.test(assets)&&/video\//.test(assets)&&/PENDING/.test(assets)&&/APPROVED/.test(assets)&&/asset-manifest\.json/.test(assets),"IndexedDB, image/video intake, review states, and manifest export are present.");
