@@ -74,7 +74,6 @@ class FFmpegRenderer:
         output = export_dir / f"aex-final-{uuid.uuid4().hex[:12]}.mp4"
         silent_output = export_dir / f".silent-{uuid.uuid4().hex}.mp4"
         audio_output = export_dir / f".audio-{uuid.uuid4().hex}.m4a"
-        audio_list = export_dir / f".audio-list-{uuid.uuid4().hex}.txt"
         filters, labels = [], []
         for index in range(len(clips)):
             label = f"v{index}"
@@ -97,14 +96,23 @@ class FFmpegRenderer:
             self._run(video_command)
             audio_included = all_scenes_have_audio and len(audio_tracks) == len(clips)
             if audio_included:
-                audio_list.write_text("\n".join(self._concat_line(p) for p in audio_tracks) + "\n", encoding="utf-8")
-                self._run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                           "-f", "concat", "-safe", "0", "-i", str(audio_list),
-                           "-vn", "-c:a", "aac", "-b:a", "192k", str(audio_output)])
+                audio_filters, audio_labels = [], []
+                audio_command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
+                for index, track in enumerate(audio_tracks):
+                    audio_command.extend(["-i", str(track)])
+                    label = f"a{index}"
+                    audio_filters.append(
+                        f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[{label}]"
+                    )
+                    audio_labels.append(f"[{label}]")
+                audio_filters.append("".join(audio_labels) + f"concat=n={len(audio_tracks)}:v=0:a=1[aout]")
+                audio_command.extend(["-filter_complex", ";".join(audio_filters), "-map", "[aout]",
+                                      "-c:a", "aac", "-b:a", "192k", str(audio_output)])
+                self._run(audio_command)
                 self._run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                            "-i", str(silent_output), "-i", str(audio_output),
                            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-                           "-c:a", "aac", "-shortest", "-movflags", "+faststart", str(output)])
+                           "-c:a", "aac", "-af", "apad", "-shortest", "-movflags", "+faststart", str(output)])
             else:
                 silent_output.replace(output)
             if not output.is_file() or output.stat().st_size == 0:
@@ -115,7 +123,6 @@ class FFmpegRenderer:
         finally:
             silent_output.unlink(missing_ok=True)
             audio_output.unlink(missing_ok=True)
-            audio_list.unlink(missing_ok=True)
         return {"project_id": project_id, "output": output.relative_to(self.root).as_posix(),
                 "bytes": output.stat().st_size, "scene_count": len(clips), "width": width,
                 "height": height, "fps": fps, "execution_status": "COMPLETED",
