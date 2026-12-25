@@ -61,6 +61,19 @@ class CatalogTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, message):
                     SourceCatalog(root, manifest)
 
+    def test_catalog_rejects_non_text_lookup_paths(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = root / "manifest.json"
+            path.write_text(json.dumps({
+                "schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "fixture/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY", "files": [],
+            }), encoding="utf-8")
+            catalog = SourceCatalog(root, path)
+            with self.assertRaises(SourcePathError):
+                catalog.read_text([])
+
     def test_catalog_rejects_unlisted_path(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
