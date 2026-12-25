@@ -121,7 +121,7 @@ class ProductionWorkspace:
             raise InvalidProjectData("Project record must be a JSON object.")
         if data.get("schema") != PROJECT_SCHEMA or data.get("project_id") != project_id:
             raise InvalidProjectData("Project record schema or identity mismatch.")
-        if data.get("status") not in PROJECT_STATUSES:
+        if not isinstance(data.get("status"), str) or data["status"] not in PROJECT_STATUSES:
             raise InvalidProjectData("Project record has an unsupported status.")
 
         approval = data.get("approval")
@@ -142,7 +142,7 @@ class ProductionWorkspace:
             if number in scene_numbers:
                 raise InvalidProjectData("Project contains duplicate scene numbers.")
             scene_numbers.add(number)
-            if scene.get("status") not in SCENE_STATUSES:
+            if not isinstance(scene.get("status"), str) or scene["status"] not in SCENE_STATUSES:
                 raise InvalidProjectData("Scene record has an unsupported status.")
 
         if data["status"] == "approved_for_generation" and not approval["generation"]:
@@ -191,7 +191,7 @@ class ProductionWorkspace:
         title = _clean_text(title, "title", 180)
         language = _clean_text(language, "language", 60)
         target_platform = _clean_text(target_platform, "target_platform", 80)
-        if format not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
+        if not isinstance(format, str) or format not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
             raise InvalidProjectData("Unsupported format.")
         if isinstance(target_duration_seconds, bool) or not isinstance(target_duration_seconds, int):
             raise InvalidProjectData("target_duration_seconds must be an integer.")
@@ -355,7 +355,7 @@ class ProductionWorkspace:
     def register_scene_asset(self, project_id: str, scene_number: int, asset_type: str,
                              relative_path: str, description: str = "") -> dict[str, Any]:
         allowed_types = {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}
-        if asset_type not in allowed_types:
+        if not isinstance(asset_type, str) or asset_type not in allowed_types:
             raise InvalidProjectData("Unsupported asset_type.")
         relative_path = _clean_text(relative_path, "relative_path", 500)
         try:
@@ -377,7 +377,7 @@ class ProductionWorkspace:
 
     @_workspace_locked
     def record_scene_status(self, project_id: str, scene_number: int, status: str, note: str | None = None) -> dict[str, Any]:
-        if status not in SCENE_STATUSES:
+        if not isinstance(status, str) or status not in SCENE_STATUSES:
             raise InvalidProjectData(f"Unsupported scene status: {status}")
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
@@ -394,7 +394,7 @@ class ProductionWorkspace:
     @_workspace_locked
     def set_scene_quality(self, project_id: str, scene_number: int, status: str,
                           checks: list[str], issues: list[str]) -> dict[str, Any]:
-        if status not in {"not_checked", "passed", "needs_revision", "blocked"}:
+        if not isinstance(status, str) or status not in {"not_checked", "passed", "needs_revision", "blocked"}:
             raise InvalidProjectData("Invalid scene quality status.")
         if (not isinstance(checks, list) or not isinstance(issues, list)
                 or not all(isinstance(x, str) and x.strip() and len(x) <= 2000
@@ -412,7 +412,7 @@ class ProductionWorkspace:
     @_workspace_locked
     def set_project_quality(self, project_id: str, status: str,
                             checks: list[str], issues: list[str]) -> dict[str, Any]:
-        if status not in {"not_started", "passed", "needs_revision", "blocked"}:
+        if not isinstance(status, str) or status not in {"not_started", "passed", "needs_revision", "blocked"}:
             raise InvalidProjectData("Invalid project quality status.")
         if (not isinstance(checks, list) or not isinstance(issues, list)
                 or not all(isinstance(x, str) and x.strip() and len(x) <= 2000
