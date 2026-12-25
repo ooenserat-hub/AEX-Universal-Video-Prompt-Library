@@ -36,7 +36,7 @@ class CatalogTests(unittest.TestCase):
             }
             manifest.write_text(json.dumps(payload), encoding="utf-8")
             with patch("aex_bridge.catalog.MAX_MANIFEST_ENTRIES", 1):
-                with self.assertRaisesRegex(CatalogError, "at most 1 entries"):
+                with self.assertRaisesRegex(CatalogError, "maximum of 1 entries"):
                     SourceCatalog(root, manifest)
 
     def test_catalog_rejects_oversized_source_before_integrity_hashing(self):
