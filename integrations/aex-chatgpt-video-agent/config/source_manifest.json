@@ -74,7 +74,7 @@
     {
       "path": "PROMPT_LIBRARY/VIDEO_EDITING_PROMPTS_MASTER.md",
       "role": "video_editing",
-      "git_blob_sha": "7808ff015dfe826e70cc0cc0eeb63d1d6e01ef5"
+      "git_blob_sha": "7808ff015dfe826e70cc0edc0eeb63d1d6e01ef5"
     },
     {
       "path": "PROMPT_LIBRARY/MODEL_SPECIFIC_PROMPTS_MASTER.md",
