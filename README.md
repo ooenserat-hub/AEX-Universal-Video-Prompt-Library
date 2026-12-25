@@ -88,3 +88,7 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Generation Execution Adapters V14** — creates a persistent local task queue, exports prompts for manual use with a provider chosen by the user, and imports returned image/video files into the existing IndexedDB Asset Register as PENDING review. No provider API, credentials, network calls, or paid services are included.
 - [V14 validation record](TESTING/V14_EXECUTION_ADAPTERS_VALIDATION.md) — implementation scope, runtime evidence, and acceptance limitations.
+
+
+- **Production Orchestrator V15** — consolidates scene-level task state, imported output links, asset review status, orphan/missing-link detection, event history, and explicit retry actions. It reads the V14 local queue and the Asset Register metadata; retry attempts are appended rather than replacing history. It does not alter media binaries, auto-approve assets, or bypass the V6 Quality Gate.
+- [V15 Production Orchestrator validation](TESTING/V15_PRODUCTION_ORCHESTRATOR_VALIDATION.md) — implementation scope, test evidence, and remaining acceptance limits.
