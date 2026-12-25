@@ -22,7 +22,15 @@
 - The Asset Register's existing delete control remains separate and unchanged.
 
 ## Runtime validation
-Update after the integrated V7–V14 E2E suite runs. The E2E task-planning test should use a temporary complete Character Bible fixture and restore all form values afterward. Simulated runtime does not replace real Android browser testing.
+- Integrated V7–V14 E2E suite: **35 PASS, 0 FAIL, 0 WARN**.
+- All 13 linked application scripts passed JavaScript syntax checks.
+- All 94 referenced DOM IDs resolved.
+- V13 produced three scene cards; the V14 queue planner produced six in-memory IMAGE/VIDEO tasks from a complete fixture.
+- The test used a temporary complete Character Bible fixture and restored all V10 form values.
+- V11/V12 inventory checks used an isolated test browser profile containing zero assets; expected readiness blockers are not evidence about the user's regular browser profile.
+- ZIP regression passed for three in-memory entries, including UTF-8 names and CRC-32.
+
+Simulated runtime does not replace real Android browser testing or an actual provider handoff/import acceptance test.
 
 ## Manual acceptance still required
 1. Build a real V13 package with the intended Character Bible and approved references.
