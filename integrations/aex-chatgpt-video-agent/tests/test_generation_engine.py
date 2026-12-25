@@ -89,14 +89,14 @@ class GenerationTests(unittest.TestCase):
                     "AEX_COMFYUI_URL": f"http://127.0.0.1:{server.server_port}"}):
                     result = LocalMediaGenerationEngine(workspace).generate_scene_asset(
                         "a" * 32, 1, "image", "image", timeout_seconds=10)
+                    second = LocalMediaGenerationEngine(workspace).generate_scene_asset(
+                        "a" * 32, 1, "image", "image", timeout_seconds=10)
                 self.assertEqual(result["execution_status"], "COMPLETED")
                 self.assertEqual(server.workflow["6"]["inputs"]["text"], "A cinematic test")
                 self.assertEqual(len(workspace.registered), 1)
                 self.assertEqual(workspace.statuses, ["generated"])
                 self.assertEqual((root / workspace.registered[0][1]).read_bytes(), b"PNG-FIXTURE")
-                # A single scene may generate image, video, and audio sequentially.
-                second = LocalMediaGenerationEngine(workspace).generate_scene_asset(
-                    "a" * 32, 1, "image", "image", timeout_seconds=10)
+                # A single scene may generate multiple media assets sequentially.
                 self.assertEqual(second["execution_status"], "COMPLETED")
                 self.assertEqual(len(workspace.registered), 2)
         finally:
