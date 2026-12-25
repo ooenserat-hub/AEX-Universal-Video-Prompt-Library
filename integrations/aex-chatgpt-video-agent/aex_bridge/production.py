@@ -9,6 +9,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,10 +42,22 @@ def _clean_text(value: str, field: str, max_length: int = 12000) -> str:
         raise InvalidProjectData(f"{field} exceeds {max_length} characters.")
     return value
 
+def _workspace_locked(method):
+    """Serialize complete workspace operations within one Python process."""
+    from functools import wraps
+
+    @wraps(method)
+    def locked(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return locked
+
+
 class ProductionWorkspace:
     """Stores JSON project records under one fixed local workspace directory."""
 
     def __init__(self, workspace_root: str | Path):
+        self._lock = threading.RLock()
         self.root = Path(workspace_root).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
@@ -125,6 +138,7 @@ class ProductionWorkspace:
             Path(temp_name).unlink(missing_ok=True)
         return project
 
+    @_workspace_locked
     def create_project(
         self,
         title: str,
@@ -171,6 +185,7 @@ class ProductionWorkspace:
         }
         return self._write(project)
 
+    @_workspace_locked
     def add_scene(
         self,
         project_id: str,
@@ -211,6 +226,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def save_scene_prompts(
         self, project_id: str, scene_number: int, image_prompt: str, video_prompt: str,
         audio_prompt: str | None = None, negative_prompt: str | None = None,
@@ -236,6 +252,7 @@ class ProductionWorkspace:
         project["updated_at"] = now
         return self._write(project)
 
+    @_workspace_locked
     def update_brief(self, project_id: str, **fields: str) -> dict[str, Any]:
         allowed = {"logline": 500, "synopsis": 5000, "audience": 300, "tone": 300, "creative_direction": 3000}
         project = self._read(project_id)
@@ -246,6 +263,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def save_story(self, project_id: str, outline: str, script: str) -> dict[str, Any]:
         project = self._read(project_id)
         project["story"] = {"outline": _clean_text(outline, "outline", 12000),
@@ -254,6 +272,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def set_references(self, project_id: str, characters: list[dict[str, str]],
                        locations: list[dict[str, str]]) -> dict[str, Any]:
         if not isinstance(characters, list) or not isinstance(locations, list):
@@ -280,6 +299,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def update_production_settings(self, project_id: str, **fields: str) -> dict[str, Any]:
         allowed = {"aspect_ratio": 20, "fps": 20, "resolution": 40, "visual_style": 500, "audio_language": 60}
         project = self._read(project_id)
@@ -290,6 +310,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def register_scene_asset(self, project_id: str, scene_number: int, asset_type: str,
                              relative_path: str, description: str = "") -> dict[str, Any]:
         allowed_types = {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}
@@ -309,6 +330,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def record_scene_status(self, project_id: str, scene_number: int, status: str, note: str | None = None) -> dict[str, Any]:
         if status not in SCENE_STATUSES:
             raise InvalidProjectData(f"Unsupported scene status: {status}")
@@ -324,6 +346,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def set_scene_quality(self, project_id: str, scene_number: int, status: str,
                           checks: list[str], issues: list[str]) -> dict[str, Any]:
         if status not in {"not_checked", "passed", "needs_revision", "blocked"}:
@@ -337,6 +360,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def set_project_quality(self, project_id: str, status: str,
                             checks: list[str], issues: list[str]) -> dict[str, Any]:
         if status not in {"not_started", "passed", "needs_revision", "blocked"}:
@@ -348,6 +372,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def set_edit_plan(self, project_id: str, sequence: list[int], music_direction: str | None = None,
                       transition_style: str | None = None, notes: str | None = None) -> dict[str, Any]:
         if not isinstance(sequence, list) or any(isinstance(n, bool) or not isinstance(n, int) for n in sequence):
@@ -363,12 +388,14 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def build_production_manifest(self, project_id: str) -> dict[str, Any]:
         project = self._read(project_id)
         return {"manifest_schema": "AEX-PRODUCTION-MANIFEST-V2", "project": project,
                 "execution": {"generation": "NOT_EXECUTED", "editing": "NOT_EXECUTED",
                               "external_provider": "DISABLED_BY_DEFAULT", "publishing": "NOT_AUTHORIZED"}}
 
+    @_workspace_locked
     def mark_awaiting_approval(self, project_id: str) -> dict[str, Any]:
         project = self._read(project_id)
         if not project["scenes"]:
@@ -383,6 +410,7 @@ class ProductionWorkspace:
         project["updated_at"] = _utc_now()
         return self._write(project)
 
+    @_workspace_locked
     def approve_generation(self, project_id: str, approval_phrase: str) -> dict[str, Any]:
         if approval_phrase != "APPROVE GENERATION":
             raise InvalidProjectData("Explicit approval phrase must be exactly: APPROVE GENERATION")
@@ -397,9 +425,11 @@ class ProductionWorkspace:
         # This records permission only; it does not invoke a provider.
         return self._write(project)
 
+    @_workspace_locked
     def get_project(self, project_id: str) -> dict[str, Any]:
         return self._read(project_id)
 
+    @_workspace_locked
     def build_handoff(self, project_id: str) -> dict[str, Any]:
         project = self._read(project_id)
         return {
