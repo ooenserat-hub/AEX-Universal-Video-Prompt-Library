@@ -60,7 +60,7 @@ On Windows, use the virtual environment's `Scripts/python.exe`.
 ```bash
 python -m unittest discover -s tests -v
 ```
-The stdlib service tests run offline. `test_mcp_integration.py` is skipped when the MCP dependency is not installed; after installation it exercises tool discovery and a tool call using an in-memory MCP client.
+The standard-library workspace and catalog tests run offline. MCP runtime, stdio, HTTP, and lifecycle tests require the pinned `mcp==2.4.1` dependency (installed by the project CI workflow). The current suite exercises server construction, a real stdio subprocess handshake, a loopback Streamable HTTP client call, and listener cleanup.
 
 ## Connecting to ChatGPT
 A local stdio server is not itself a ChatGPT web connection. Current ChatGPT custom MCP connections use a remote HTTPS MCP endpoint or a supported Secure MCP Tunnel. The server in this phase intentionally remains stdio-only and has no public listener or tunnel configuration. Do not expose it to the internet or deploy it as-is. A later secured transport phase must add authentication, authorization, request limits, and deployment review before ChatGPT web connection.
