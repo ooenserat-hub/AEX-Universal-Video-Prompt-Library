@@ -104,3 +104,7 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Recovery Vault Manager V18** — lists isolated V17 recovery snapshots, inspects workflow/task/media metadata, revalidates stored CRC-32 and manifest SHA-256 digests, and rebuilds a ZIP export only after successful verification. It does not activate, delete, or overwrite project data.
 - [V18 Recovery Vault validation](TESTING/V18_RECOVERY_VAULT_VALIDATION.md) — scope, integrity checks, safety boundaries, and remaining acceptance tests.
+
+
+- **Isolated Workspace Staging V19** — revalidates a stored V17 recovery snapshot, reports existing workspace conflicts and active-state inventory, then atomically copies all archive entries into a separate `aex-project-workspaces-v19` IndexedDB namespace. It preserves the source snapshot and active workflow, queue, and Asset Register. This is staging only: the current application is not wired to execute from the isolated namespace, so no project activation is claimed.
+- [V19 Isolated Workspace Staging validation](TESTING/V19_ISOLATED_WORKSPACE_VALIDATION.md) — implementation scope, safety boundaries, and remaining acceptance tests.
