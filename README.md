@@ -92,3 +92,7 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Production Orchestrator V15** — consolidates scene-level task state, imported output links, asset review status, orphan/missing-link detection, event history, and explicit retry actions. It reads the V14 local queue and the Asset Register metadata; retry attempts are appended rather than replacing history. It does not alter media binaries, auto-approve assets, or bypass the V6 Quality Gate.
 - [V15 Production Orchestrator validation](TESTING/V15_PRODUCTION_ORCHESTRATOR_VALIDATION.md) — implementation scope, test evidence, and remaining acceptance limits.
+
+
+- **Versioned Delivery & Archive Manager V16** — creates separate local ZIP snapshots after confirming a current passing V6 Quality Gate and unchanged project fingerprint. Each entry is recorded with SHA-256 in the archive manifest; ZIP CRC-32 and directory structure are checked before download. It keeps an append-only local archive history and can verify a previously downloaded archive without extracting it. It does not automatically restore files or delete/overwrite previous versions.
+- [V16 archive manager validation](TESTING/V16_DELIVERY_ARCHIVE_VALIDATION.md) — scope, integrity checks, and remaining acceptance limits.
