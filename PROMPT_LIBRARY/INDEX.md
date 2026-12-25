@@ -10,6 +10,7 @@
 - [AEX Video Editing Prompt Master](VIDEO_EDITING_PROMPTS_MASTER.md) — builds edit strategies, timelines/EDLs, transitions, audio sync maps, finishing briefs, and QC plans.
 - [AEX Model-Specific Prompt Adaptation Master](MODEL_SPECIFIC_PROMPTS_MASTER.md) — adapts portable prompts to verified model capabilities, controls, and limitations.
 - [AEX Quality Repair Prompts Master](QUALITY_REPAIR_PROMPTS_MASTER.md) — diagnoses media defects and creates minimal-change, versioned repair prompts with regression QC.
+- [AEX Prompt Library Integration Audit](INTEGRATION_AUDIT_REPORT.md) — maps the ten masters into one workflow, records audit findings, and defines cross-stage handoff recommendations.
 
 - [100 Reusable Video Prompt Starters](100_REUSABLE_VIDEO_PROMPTS.md)
 - [Negative Prompt Toolkit](NEGATIVE_PROMPT_TOOLKIT.md)
