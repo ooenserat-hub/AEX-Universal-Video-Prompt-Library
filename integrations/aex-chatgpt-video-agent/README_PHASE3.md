@@ -3,8 +3,9 @@
 ## What is implemented
 - MCP can run in `stdio` mode (default).
 - MCP can run in Streamable HTTP mode on `127.0.0.1:8765`.
-- The HTTP listener is loopback-only and cannot be reached from the public internet by default.
+- The HTTP listener is explicitly bound to loopback; this is not a public deployment.
 - The original four AEX source-catalog tools remain read-only and use the Phase 1 source allowlist and integrity checks. Phase 4 adds separate local production-workspace tools.
+- Automated tests verify MCP SDK server construction, HTTP transport selection, loopback binding, configured port forwarding, and rejection of an out-of-range port. These tests mock the server runner; they do not establish a live HTTP session or perform a wire-level MCP handshake.
 
 ## Run
 Install dependencies and configure `AEX_REPOSITORY_PATH` as documented in `README_PHASE2.md`.
@@ -40,15 +41,15 @@ No tunnel client, public reverse proxy, cloud host, account setup, or external s
 This release corrects the Git blob header to use the required NUL byte and adds a known-vector test matching Git's `hash-object` output. This is important because the previous Phase 1/2 test fixture reused the same flawed helper and therefore did not independently validate Git compatibility.
 
 ## Not implemented
+- Live wire-level Streamable HTTP MCP handshake test.
 - Secure MCP Tunnel setup.
 - Public HTTPS deployment or OAuth.
 - ChatGPT account connection.
 - Image/video generation provider adapters.
 - FFmpeg assembly, QC, export, or publishing.
 
-
 ## Runtime verification status (2026-12-25)
 - Independent Git compatibility tests compare `git_blob_sha()` against the installed Git executable's `git hash-object --stdin` for empty, text, and binary payloads.
-- The MCP protocol test and the live loopback Streamable HTTP test are present and automatically run when `mcp==2.4.1` is installed.
-- In the current execution environment, installation was attempted but failed because DNS resolution for the package index was unavailable. Both MCP runtime tests therefore remain skipped; no live MCP runtime approval is claimed.
-- The live HTTP test uses a temporary fixture repository and a random `127.0.0.1` port only. It does not require a tunnel, external endpoint, or AEX upstream checkout.
+- CI installs the pinned `mcp==2.4.1` SDK and runs the MCP construction and HTTP transport-boundary tests.
+- The HTTP transport-boundary tests assert that the application requests `streamable-http` on `127.0.0.1` and forwards the configured port. They mock the runner and therefore do not prove that a socket was opened, that `/mcp` accepted a request, or that a client completed the MCP handshake.
+- No live MCP HTTP runtime approval, tunnel connection, external provider call, generation, or publishing is claimed.
