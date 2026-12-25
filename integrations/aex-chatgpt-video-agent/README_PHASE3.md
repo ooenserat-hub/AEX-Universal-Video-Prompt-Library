@@ -5,7 +5,7 @@
 - MCP can run in Streamable HTTP mode on `127.0.0.1:8765`.
 - The HTTP listener is explicitly bound to loopback; this is not a public deployment.
 - The original four AEX source-catalog tools remain read-only and use the Phase 1 source allowlist and integrity checks. Phase 4 adds separate local production-workspace tools.
-- Automated tests verify MCP SDK server construction, HTTP transport selection, loopback binding, configured port forwarding, and rejection of an out-of-range port. These tests mock the server runner; they do not establish a live HTTP session or perform a wire-level MCP handshake.
+- Automated tests verify MCP SDK server construction, HTTP transport selection, loopback binding, configured port forwarding, and rejection of an out-of-range port. A separate wire-level test starts a real Uvicorn listener on an ephemeral loopback port, performs MCP initialization, lists tools, calls the read-only source-info tool, and shuts the listener down.
 
 ## Run
 Install dependencies and configure `AEX_REPOSITORY_PATH` as documented in `README_PHASE2.md`.
@@ -41,7 +41,6 @@ No tunnel client, public reverse proxy, cloud host, account setup, or external s
 This release corrects the Git blob header to use the required NUL byte and adds a known-vector test matching Git's `hash-object` output. This is important because the previous Phase 1/2 test fixture reused the same flawed helper and therefore did not independently validate Git compatibility.
 
 ## Not implemented
-- Live wire-level Streamable HTTP MCP handshake test.
 - Secure MCP Tunnel setup.
 - Public HTTPS deployment or OAuth.
 - ChatGPT account connection.
@@ -51,5 +50,6 @@ This release corrects the Git blob header to use the required NUL byte and adds 
 ## Runtime verification status (2026-12-25)
 - Independent Git compatibility tests compare `git_blob_sha()` against the installed Git executable's `git hash-object --stdin` for empty, text, and binary payloads.
 - CI installs the pinned `mcp==2.4.1` SDK and runs the MCP construction and HTTP transport-boundary tests.
-- The HTTP transport-boundary tests assert that the application requests `streamable-http` on `127.0.0.1` and forwards the configured port. They mock the runner and therefore do not prove that a socket was opened, that `/mcp` accepted a request, or that a client completed the MCP handshake.
-- No live MCP HTTP runtime approval, tunnel connection, external provider call, generation, or publishing is claimed.
+- The HTTP transport-boundary tests assert that the application requests `streamable-http` on `127.0.0.1` and forwards the configured port.
+- A wire-level test now starts an actual loopback HTTP listener, initializes an MCP client, lists the registered tools, invokes `aex_source_info`, checks the read-only response, and shuts down the listener. CI must pass this test before live transport verification is considered successful.
+- No tunnel connection, external provider call, generation, or publishing is performed.
