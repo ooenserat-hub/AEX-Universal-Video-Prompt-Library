@@ -46,6 +46,22 @@ class DeepProjectValidationTests(unittest.TestCase):
             lambda data: data["scenes"][0]["assets"][0].update(path="../outside.png")
         )
 
+    def test_rejects_scene_assets_without_a_required_path(self):
+        self.workspace.add_scene(self.project_id, 1, "Purpose", "Description")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/frame.png")
+        for invalid_path in (None, ""):
+            with self.subTest(path=invalid_path):
+                self.corrupt_and_assert_rejected(
+                    lambda data: data["scenes"][0]["assets"][0].update(path=invalid_path)
+                )
+                self.project = self.workspace.create_project("Fresh asset fixture")
+                self.project_id = self.project["project_id"]
+                self.path = self.workspace.root / f"{self.project_id}.json"
+                self.workspace.add_scene(self.project_id, 1, "Purpose", "Description")
+                self.workspace.register_scene_asset(
+                    self.project_id, 1, "image", "assets/frame.png"
+                )
+
     def test_rejects_reference_asset_path_traversal(self):
         def mutate(data):
             data["references"]["characters"] = [{
