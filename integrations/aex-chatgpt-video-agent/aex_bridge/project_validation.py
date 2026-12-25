@@ -72,6 +72,27 @@ def _quality(value: Any, field: str, allowed: set[str], max_items: int) -> None:
 
 def validate_project_record(data: dict[str, Any]) -> None:
     """Raise ValueError when a persisted project record is structurally unsafe."""
+    _text(data.get("title"), "title", 180)
+    if data.get("format") not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
+        raise ValueError("format is unsupported.")
+    _text(data.get("language"), "language", 60)
+    _text(data.get("target_platform"), "target_platform", 80)
+    duration = data.get("target_duration_seconds")
+    if isinstance(duration, bool) or not isinstance(duration, int) or not 1 <= duration <= 3600:
+        raise ValueError("target_duration_seconds must be an integer between 1 and 3600.")
+    _text(data.get("created_at"), "created_at", 64)
+    _text(data.get("updated_at"), "updated_at", 64)
+
+    policy = _object(data.get("policy"), "policy")
+    required_policy = {
+        "aex_source_access": "READ_ONLY",
+        "generation_execution": "NOT_CONNECTED",
+        "external_provider": "DISABLED_BY_DEFAULT",
+        "publishing": "REQUIRES_EXPLICIT_USER_APPROVAL",
+    }
+    for key, expected in required_policy.items():
+        if policy.get(key) != expected:
+            raise ValueError(f"policy.{key} violates the production safety boundary.")
     _object(data.get("brief"), "brief")
     for key, limit in BRIEF_LIMITS.items():
         _nullable_text(data["brief"].get(key), f"brief.{key}", limit)
