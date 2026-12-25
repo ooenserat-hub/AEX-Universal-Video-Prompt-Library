@@ -68,6 +68,19 @@ class ProductionTests(unittest.TestCase):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         self.assertEqual(len(self.workspace.get_project(self.project_id)["scenes"]), 1)
 
+    def test_unhashable_api_enum_values_raise_invalid_project_data(self):
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.create_project("Bad format", format=[])
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.register_scene_asset(self.project_id, 1, [], "asset.png")
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.record_scene_status(self.project_id, 1, [])
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.set_scene_quality(self.project_id, 1, [], [], [])
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.set_project_quality(self.project_id, [], [], [])
+
     def test_duplicate_scene_number_rejected(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         with self.assertRaises(InvalidProjectData):

@@ -64,7 +64,7 @@ def _string_list(value: Any, field: str, maximum_items: int) -> None:
 
 def _quality(value: Any, field: str, allowed: set[str], max_items: int) -> None:
     record = _object(value, field)
-    if record.get("status") not in allowed:
+    if not isinstance(record.get("status"), str) or record["status"] not in allowed:
         raise ValueError(f"{field}.status is unsupported.")
     _string_list(record.get("checks"), f"{field}.checks", max_items)
     _string_list(record.get("issues"), f"{field}.issues", max_items)
@@ -79,7 +79,7 @@ def validate_project_record(data: dict[str, Any]) -> None:
     story = _object(data.get("story"), "story")
     _nullable_text(story.get("outline"), "story.outline", STORY_LIMITS["outline"])
     _nullable_text(story.get("script"), "story.script", STORY_LIMITS["script"])
-    if story.get("review_status") not in {"not_started", "draft", "in_review", "approved", "needs_revision"}:
+    if not isinstance(story.get("review_status"), str) or story["review_status"] not in {"not_started", "draft", "in_review", "approved", "needs_revision"}:
         raise ValueError("story.review_status is unsupported.")
 
     refs = _object(data.get("references"), "references")
@@ -117,7 +117,7 @@ def validate_project_record(data: dict[str, Any]) -> None:
         for asset_index, asset in enumerate(assets):
             asset = _object(asset, f"scenes[{index}].assets[{asset_index}]")
             _text(asset.get("asset_id"), "asset.asset_id", 64)
-            if asset.get("type") not in {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}:
+            if not isinstance(asset.get("type"), str) or asset["type"] not in {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}:
                 raise ValueError("Asset type is unsupported.")
             asset_path = asset.get("path")
             _safe_relative_asset_path(asset_path, f"scenes[{index}].assets[{asset_index}].path")

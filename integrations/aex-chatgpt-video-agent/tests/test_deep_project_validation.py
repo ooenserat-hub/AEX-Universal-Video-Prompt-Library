@@ -25,6 +25,37 @@ class DeepProjectValidationTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.get_project(self.project_id)
 
+    def test_rejects_unhashable_enum_values_as_invalid_project_data(self):
+        def with_scene(data):
+            data["scenes"] = [{
+                "scene_id": "fixture-scene", "scene_number": 1,
+                "purpose": "Purpose", "visual_description": "Description",
+                "estimated_duration_seconds": 5, "image_prompt": None,
+                "video_prompt": None, "audio_prompt": None,
+                "negative_prompt": None, "continuity_notes": None,
+                "status": "planned", "assets": [],
+                "quality_control": {"status": "not_checked", "checks": [], "issues": []},
+                "created_at": "2026-12-25T00:00:00+00:00",
+                "updated_at": "2026-12-25T00:00:00+00:00",
+            }]
+        mutations = (
+            lambda data: data.update(status=[]),
+            lambda data: data["story"].update(review_status=[]),
+            lambda data: data["quality_control"].update(status=[]),
+            lambda data: (with_scene(data), data["scenes"][0].update(status=[])),
+            lambda data: (with_scene(data), data["scenes"][0]["quality_control"].update(status=[])),
+            lambda data: (with_scene(data), data["scenes"][0].update(
+                assets=[{"asset_id": "asset", "type": [], "path": "asset.png",
+                         "description": "", "registered_at": "2026-12-25T00:00:00+00:00"}]
+            )),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                self.corrupt_and_assert_rejected(mutate)
+                self.project = self.workspace.create_project("Fresh enum fixture")
+                self.project_id = self.project["project_id"]
+                self.path = self.workspace.root / f"{self.project_id}.json"
+
     def test_rejects_wrong_brief_shape(self):
         self.corrupt_and_assert_rejected(lambda data: data.update(brief=[]))
 
