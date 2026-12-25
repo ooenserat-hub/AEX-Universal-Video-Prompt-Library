@@ -177,9 +177,19 @@
       <div id="e2e-results" class="gate-results" aria-live="polite"><p class="empty-state">No end-to-end test has been run.</p></div>
       <p class="disclaimer">ZIP self-test creates a temporary archive using the production ZIP builder, then validates its local headers, central directory, entry names, sizes, and CRC-32 values. This is not a substitute for testing downloaded archives on every target device.</p>
     </section>
+    
+    <section class="compatibility panel" aria-label="Browser and Android compatibility diagnostics">
+      <div class="section-heading"><span>08</span><div><h2>Browser & Android compatibility</h2><p>Check the browser APIs and responsive features required by local production workflows.</p></div></div>
+      <div class="compat-actions"><button type="button" class="primary" id="compat-run">Run browser compatibility checks</button><button type="button" class="secondary" id="compat-export" disabled>Download compatibility report</button></div>
+      <div class="gate-status-row"><span id="compat-status" class="status">NOT RUN</span><span id="compat-timestamp" class="gate-timestamp">No compatibility test yet</span></div>
+      <div id="compat-summary" class="gate-summary">Checks are read-only except for temporary capability probes. Temporary localStorage and IndexedDB probes are removed after each test.</div>
+      <div id="compat-results" class="gate-results" aria-live="polite"><p class="empty-state">No browser compatibility assessment has been run.</p></div>
+      <p class="disclaimer">A passing report confirms browser API availability in the current browsing context. It does not certify every Android device, browser version, large-file quota, or visual rendering condition.</p>
+    </section>
     <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
   <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>\n  <script src="./quality-gate.js"></script>
   <script src="./e2e-tests.js"></script>
+  <script src="./compatibility.js"></script>
 </body>
 </html>
