@@ -38,7 +38,7 @@
       const html=await (await fetch("./index.html",{cache:"no-store"})).text();
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
-      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected eight scripts including V7–V9; found "+linked.length+".");
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected nine scripts including V7–V10; found "+linked.length+".");
       add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10.");
       const sources={};
       for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
@@ -69,6 +69,15 @@
       if(window.AEXCharacterStudioTest?.build){
         const characterPlan=window.AEXCharacterStudioTest.build();
         add("V10 character studio runtime",characterPlan.schema==="AEX-CHARACTER-BIBLE-V10"&&characterPlan.immutableLocks.length>=7&&characterPlan.missingFields.includes("name")&&Array.isArray(characterPlan.sceneAudit),"Built a safe incomplete-profile result with "+characterPlan.immutableLocks.length+" locks and "+characterPlan.sceneAudit.length+" scene audits.");
+      }
+      if(window.AEXCharacterStudioTest?.build){
+        const keys=["name","type","age","face","hair","body","wardrobe","palette","accessories","voice","forbidden"];
+        const before=Object.fromEntries(keys.map(k=>[k,$("v10-"+k).value]));
+        const sample={name:"AEX Test Character",type:"Human character",age:"Adult",face:"Oval face, brown eyes",hair:"Short dark hair",body:"Average build, consistent proportions",wardrobe:"Blue jacket, white shirt",palette:"Navy, white, amber",accessories:"One green backpack",voice:"Calm",forbidden:"No costume changes"};
+        keys.forEach(k=>$("v10-"+k).value=sample[k]);
+        const complete=window.AEXCharacterStudioTest.build();
+        keys.forEach(k=>$("v10-"+k).value=before[k]);
+        add("V10 complete identity audit",complete.missingFields.length===0&&complete.sceneAudit.every(s=>s.checks.every(check=>check.pass)),"Complete fixture passed all required identity fields and "+complete.sceneAudit.length+" scene audits; original form values restored.");
       }
       add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
       if(window.AEXPackageTest?.makeZip){
