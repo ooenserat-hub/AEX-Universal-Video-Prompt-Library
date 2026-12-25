@@ -79,3 +79,12 @@ transport, connects an MCP client, completes initialization, lists tools, and
 calls `aex_source_info` against a temporary fixture manifest. The test checks
 that only an empty temporary workspace directory is created. It does not use
 the real AEX checkout, contact external services, generate media, or publish.
+
+
+## Source reader resource limits
+
+The source catalog bounds its UTF-8 JSON manifest to 1 MiB and 100 entries,
+and each allowlisted source file read to 1 MiB. The current pinned manifest
+contains 22 entries and its largest source file is substantially smaller than
+that per-file ceiling. These limits are enforced before JSON parsing or source
+integrity hashing.
