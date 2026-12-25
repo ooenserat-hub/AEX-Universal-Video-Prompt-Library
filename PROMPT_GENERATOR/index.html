@@ -199,11 +199,39 @@
       <div id="intelligence-results" class="intelligence-results" aria-live="polite"></div>
       <p class="disclaimer">The plan is a structured production aid. Human review is required for story logic, character design, factual accuracy, safety, and final visual continuity.</p>
     </section>
+    
+    <section class="character-studio panel" aria-label="Character and visual consistency studio">
+      <div class="section-heading"><span>10</span><div><h2>Character & visual consistency studio</h2><p>Define one approved identity, generate reference-sheet directions, and audit scene prompts against fixed visual traits.</p></div></div>
+      <div class="character-studio-grid">
+        <div class="character-fields">
+          <label for="v10-name">Character / subject name</label><input id="v10-name" placeholder="e.g. Lina, the young explorer">
+          <label for="v10-type">Subject type</label><select id="v10-type"><option>Human character</option><option>Animal character</option><option>Fantasy creature</option><option>Product / object</option><option>Environment / vehicle</option></select>
+          <label for="v10-age">Age / life stage / scale</label><input id="v10-age" placeholder="e.g. 10-year-old child / adult fox / compact product">
+          <label for="v10-face">Face / head / defining geometry</label><textarea id="v10-face" rows="2" placeholder="Face shape, eyes, muzzle, distinctive marks, product geometry…"></textarea>
+          <label for="v10-hair">Hair / fur / surface / material</label><textarea id="v10-hair" rows="2" placeholder="Hair, fur pattern, material finish, texture…"></textarea>
+          <label for="v10-body">Body / silhouette / proportions</label><textarea id="v10-body" rows="2" placeholder="Height, build, limb proportions, silhouette…"></textarea>
+          <label for="v10-wardrobe">Wardrobe / primary components</label><textarea id="v10-wardrobe" rows="2" placeholder="Exact clothing, packaging, parts, and their placement…"></textarea>
+          <label for="v10-palette">Fixed color palette</label><input id="v10-palette" placeholder="e.g. navy, warm cream, burnt orange">
+          <label for="v10-accessories">Accessories / signature props</label><textarea id="v10-accessories" rows="2" placeholder="List exact accessories and recurring props…"></textarea>
+          <label for="v10-voice">Voice / movement style (optional)</label><input id="v10-voice" placeholder="e.g. calm, measured movement">
+          <label for="v10-forbidden">Forbidden changes</label><textarea id="v10-forbidden" rows="2" placeholder="No costume changes, no extra markings, no altered logo…"></textarea>
+          <button type="button" class="primary" id="v10-build">Build character bible & audit scenes</button>
+        </div>
+        <div class="character-output">
+          <div class="gate-status-row"><span id="v10-status" class="status">NOT BUILT</span><span id="v10-time" class="gate-timestamp">Complete the identity fields</span></div>
+          <div id="v10-summary" class="gate-summary">This is a local, rule-based consistency tool. It does not generate reference images or inspect rendered video.</div>
+          <div id="v10-results" class="intelligence-results" aria-live="polite"></div>
+          <div class="intelligence-actions"><button type="button" class="secondary" id="v10-md" disabled>Download Character Bible</button><button type="button" class="secondary" id="v10-json" disabled>Download JSON</button></div>
+        </div>
+      </div>
+      <p class="disclaimer">A completed bible is a proposed reference specification, not an approved character asset. Review it and create an actual reference image before production.</p>
+    </section>
     <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
   <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>\n  <script src="./quality-gate.js"></script>
   <script src="./e2e-tests.js"></script>
   <script src="./compatibility.js"></script>
   <script src="./production-intelligence.js"></script>
+  <script src="./character-studio.js"></script>
 </body>
 </html>
