@@ -47,3 +47,6 @@
 
 /* V17 isolated recovery vault */
 .v17-file,.v17-actions{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}.v17-file label{flex:1;min-width:240px}.v17-preview{display:grid;gap:8px;margin:14px 0}.v17-row{display:flex;justify-content:space-between;gap:16px;padding:10px 12px;border:1px solid var(--border,#ddd);border-radius:8px}.v17-row span{text-align:right;overflow-wrap:anywhere}.v17-actions button{min-width:220px}
+
+/* V18 Recovery Vault Manager */
+.v18-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.v18-list,.v18-details{display:grid;gap:10px;margin:14px 0}.v18-record{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px}.v18-record p{margin:5px 0 0;color:var(--muted,#666);font-size:.9rem;overflow-wrap:anywhere}.v18-subheading{margin-top:20px}.v18-detail{display:flex;justify-content:space-between;gap:14px;padding:9px 12px;border:1px solid var(--border,#ddd);border-radius:8px}.v18-detail span{text-align:right;overflow-wrap:anywhere}
