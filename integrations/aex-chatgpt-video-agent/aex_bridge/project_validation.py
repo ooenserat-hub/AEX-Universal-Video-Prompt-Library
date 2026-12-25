@@ -122,9 +122,18 @@ def validate_project_record(data: dict[str, Any]) -> None:
     for key, limit in SETTING_LIMITS.items():
         _nullable_text(settings.get(key), f"production_settings.{key}", limit)
 
+    scene_ids = set()
+    asset_ids = set()
     for index, scene in enumerate(data["scenes"]):
         scene = _object(scene, f"scenes[{index}]")
-        _text(scene.get("scene_id"), f"scenes[{index}].scene_id", 64)
+        scene_id = scene.get("scene_id")
+        _text(scene_id, f"scenes[{index}].scene_id", 64)
+        if scene_id in scene_ids:
+            raise ValueError("scenes contains duplicate scene_id values.")
+        scene_ids.add(scene_id)
+        _text(scene.get("created_at"), f"scenes[{index}].created_at", 64)
+        _text(scene.get("updated_at"), f"scenes[{index}].updated_at", 64)
+        _nullable_text(scene.get("status_note"), f"scenes[{index}].status_note", 1000)
         _text(scene.get("purpose"), f"scenes[{index}].purpose", 500)
         _text(scene.get("visual_description"), f"scenes[{index}].visual_description", 4000)
         duration = scene.get("estimated_duration_seconds")
@@ -137,7 +146,11 @@ def validate_project_record(data: dict[str, Any]) -> None:
         assets = _list(scene.get("assets"), f"scenes[{index}].assets", 500)
         for asset_index, asset in enumerate(assets):
             asset = _object(asset, f"scenes[{index}].assets[{asset_index}]")
-            _text(asset.get("asset_id"), "asset.asset_id", 64)
+            asset_id = asset.get("asset_id")
+            _text(asset_id, f"scenes[{index}].assets[{asset_index}].asset_id", 64)
+            if asset_id in asset_ids:
+                raise ValueError("Project contains duplicate asset_id values.")
+            asset_ids.add(asset_id)
             if asset.get("type") not in {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}:
                 raise ValueError("Asset type is unsupported.")
             asset_path = asset.get("path")
