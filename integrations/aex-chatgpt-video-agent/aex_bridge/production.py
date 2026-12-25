@@ -422,7 +422,10 @@ class ProductionWorkspace:
         scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
                                 "path": rel.as_posix(), "description": description,
                                 "registered_at": _utc_now()})
-        self._invalidate_generation_approval(project)
+        # Generated output assets do not alter approved production inputs.
+        # Reference assets do, so they revoke stale generation approval.
+        if asset_type in {"character_reference", "location_reference"}:
+            self._invalidate_generation_approval(project)
         scene["updated_at"] = _utc_now()
         project["updated_at"] = _utc_now()
         return self._write(project)

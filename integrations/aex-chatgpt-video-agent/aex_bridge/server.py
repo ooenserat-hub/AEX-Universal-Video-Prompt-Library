@@ -1,4 +1,4 @@
-"""Read-only MCP server for the AEX prompt library.
+"""Local-first MCP server for AEX prompt and media production.
 
 Default: stdio. Optional local HTTP: AEX_MCP_TRANSPORT=streamable-http.
 HTTP binds to 127.0.0.1 only; it is not an internet-facing deployment.
@@ -15,6 +15,8 @@ from mcp.types import ToolAnnotations
 from .catalog import SourceCatalog
 from .service import BridgeService
 from .production import ProductionWorkspace
+from .generation import LocalMediaGenerationEngine
+from .rendering import FFmpegRenderer
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path(os.environ.get("AEX_SOURCE_MANIFEST", ROOT / "config" / "source_manifest.json"))
@@ -31,7 +33,9 @@ def build_service() -> BridgeService:
 def create_server(service: BridgeService) -> MCPServer:
     workspace_root = Path(os.environ.get("AEX_WORKSPACE_PATH", ROOT / "workspaces"))
     workspace = ProductionWorkspace(workspace_root)
-    server = MCPServer("AEX ChatGPT Video Agent — Read Only")
+    generation_engine = LocalMediaGenerationEngine(workspace)
+    renderer = FFmpegRenderer(workspace)
+    server = MCPServer("AEX ChatGPT Video Agent — Local First")
     read_only = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
     @server.tool(
@@ -216,6 +220,24 @@ def create_server(service: BridgeService) -> MCPServer:
     def aex_export_production_manifest(project_id: str) -> str:
         """Export the project manifest as JSON text."""
         return json.dumps(workspace.build_production_manifest(project_id), ensure_ascii=False, indent=2)
+
+    @server.tool(
+        title="Generate a local AEX scene asset",
+        description="Execute an approved scene image, video, or audio workflow through local ComfyUI. Requires a local workflow JSON template and an approved project. No remote provider is contacted.",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False),
+    )
+    def aex_generate_scene_asset(project_id: str, scene_number: int, media_kind: str, workflow_name: str, timeout_seconds: int = 3600) -> str:
+        """Generate and register a real media asset using a local ComfyUI instance."""
+        return json.dumps(generation_engine.generate_scene_asset(project_id, scene_number, media_kind, workflow_name, timeout_seconds), ensure_ascii=False, indent=2)
+
+    @server.tool(
+        title="Render AEX project video",
+        description="Assemble registered scene videos into a normalized MP4 using local FFmpeg. No upload or publishing occurs.",
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False),
+    )
+    def aex_render_project_video(project_id: str, width: int = 1280, height: int = 720, fps: int = 30) -> str:
+        """Render the project's registered scene video assets into a local MP4."""
+        return json.dumps(renderer.render_project(project_id, width, height, fps), ensure_ascii=False, indent=2)
 
     return server
 

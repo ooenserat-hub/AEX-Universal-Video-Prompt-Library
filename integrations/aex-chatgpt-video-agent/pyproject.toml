@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aex-chatgpt-video-agent"
 version = "0.4.1"
-description = "Local-first MCP bridge and production workspace for the AEX video prompt library"
+description = "Local-first AEX MCP bridge with ComfyUI media generation and FFmpeg rendering"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["mcp==2.4.1"]
