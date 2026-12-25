@@ -50,6 +50,7 @@ The repository includes the prompt library and a local production workspace (V2�
 - [Location & Environment Prompts Master](PROMPT_LIBRARY/LOCATION_ENVIRONMENT_PROMPTS_MASTER.md) — creates location bibles, spatial maps, and environment-reference prompts.
 - [Dialogue & Voice Prompts Master](PROMPT_LIBRARY/DIALOGUE_VOICE_PROMPTS_MASTER.md) — creates dialogue sheets, voice bibles, narration, and speech-generation prompts.
 - [Sound Design Prompts Master](PROMPT_LIBRARY/SOUND_DESIGN_PROMPTS_MASTER.md) — creates ambience, Foley, sound effects, original music direction, and mix handoff prompts.
+- [Video Editing Prompts Master](PROMPT_LIBRARY/VIDEO_EDITING_PROMPTS_MASTER.md) — creates edit decision lists, timeline plans, transitions, audio sync, finishing, and export QC briefs.
 - [Prompt library index](PROMPT_LIBRARY/INDEX.md)
 - [Negative prompt toolkit](PROMPT_LIBRARY/NEGATIVE_PROMPT_TOOLKIT.md)
 - [30 precise camera movements](CAMERA_MOVEMENTS/30_PRECISE_CAMERA_MOVES.md)
