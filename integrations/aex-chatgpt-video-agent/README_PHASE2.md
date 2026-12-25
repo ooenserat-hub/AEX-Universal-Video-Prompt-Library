@@ -70,3 +70,12 @@ A local stdio server is not itself a ChatGPT web connection. Current ChatGPT cus
 - No paid API, image/video generation, upload, publishing, or external asset transfer.
 - No secrets are required by this phase.
 - Automatic execution is not enabled for generation. This phase is a source-reading bridge only.
+
+## CLI runtime verification
+
+The CI suite includes `tests/test_mcp_cli_stdio.py`. It launches the actual
+`python -m aex_bridge.server` command as a separate process using the stdio
+transport, connects an MCP client, completes initialization, lists tools, and
+calls `aex_source_info` against a temporary fixture manifest. The test checks
+that only an empty temporary workspace directory is created. It does not use
+the real AEX checkout, contact external services, generate media, or publish.
