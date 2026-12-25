@@ -428,8 +428,9 @@ class ProductionWorkspace:
     @_workspace_locked
     def set_edit_plan(self, project_id: str, sequence: list[int], music_direction: str | None = None,
                       transition_style: str | None = None, notes: str | None = None) -> dict[str, Any]:
-        if not isinstance(sequence, list) or any(isinstance(n, bool) or not isinstance(n, int) for n in sequence):
-            raise InvalidProjectData("sequence must be a list of scene numbers.")
+        if (not isinstance(sequence, list) or len(sequence) > 10000
+                or any(isinstance(n, bool) or not isinstance(n, int) for n in sequence)):
+            raise InvalidProjectData("sequence must contain at most 10000 integer scene numbers.")
         project = self._read(project_id)
         known = {s["scene_number"] for s in project["scenes"]}
         if len(sequence) != len(set(sequence)) or set(sequence) - known:
