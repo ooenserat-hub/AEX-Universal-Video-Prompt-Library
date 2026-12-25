@@ -1,0 +1,45 @@
+(() => {
+"use strict";
+const $=id=>document.getElementById(id),QUEUE_KEY="aex-generation-queue-v14",EVENT_KEY="aex-orchestrator-events-v15",DB_NAME="aex-production-assets",STORE="assets";
+let latest=null,events=[];
+const readQueue=()=>{try{const q=JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");return Array.isArray(q)?q:[];}catch(_){return [];}};
+const readEvents=()=>{try{const e=JSON.parse(localStorage.getItem(EVENT_KEY)||"[]");return Array.isArray(e)?e:[];}catch(_){return [];}};
+const saveEvents=()=>localStorage.setItem(EVENT_KEY,JSON.stringify(events));
+const download=(name,type,body)=>{const blob=new Blob([body],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);};
+function openAssets(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function getAssets(){return openAssets().then(db=>new Promise((resolve,reject)=>{let tx;try{tx=db.transaction(STORE,"readonly");const req=tx.objectStore(STORE).getAll();req.onsuccess=()=>resolve((req.result||[]).map(({id,name,mime,bytes,scene,role,review,notes,createdAt,v11})=>({id,name,mime,bytes,scene,role,review,notes,createdAt,v11})));req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error);};}catch(e){db.close();reject(e);}}));}
+function reconcile(tasks,assets){
+ const byId=new Map(assets.map(a=>[a.id,a])),used=new Set(),scenes=new Map(),orphans=[];
+ tasks.forEach(t=>{const key=t.sceneId||("UNKNOWN-"+t.id);if(!scenes.has(key))scenes.set(key,{sceneId:key,tasks:[],images:0,videos:0,imported:0,approved:0,pending:0,revision:0,rejected:0,missingAssets:0,states:[]});const s=scenes.get(key);s.tasks.push(t);s.states.push(t.status||"UNKNOWN");if(t.kind==="IMAGE")s.images++;if(t.kind==="VIDEO")s.videos++;if(t.status==="RESULT_IMPORTED"){s.imported++;const a=byId.get(t.assetId);if(!a){s.missingAssets++;}else{used.add(a.id);if(a.review==="APPROVED")s.approved++;else if(a.review==="PENDING")s.pending++;else if(a.review==="NEEDS_REVISION")s.revision++;else if(a.review==="REJECTED")s.rejected++;}}});
+ assets.forEach(a=>{if(!used.has(a.id))orphans.push(a);});
+ const counts={tasks:tasks.length,scenes:scenes.size,assets:assets.length,imported:tasks.filter(t=>t.status==="RESULT_IMPORTED").length,missingTasks:0,missingAssets:tasks.filter(t=>t.status==="RESULT_IMPORTED"&&!byId.has(t.assetId)).length,orphanAssets:orphans.length,approved:assets.filter(a=>a.review==="APPROVED").length,pending:assets.filter(a=>a.review==="PENDING").length,revision:assets.filter(a=>a.review==="NEEDS_REVISION").length,rejected:assets.filter(a=>a.review==="REJECTED").length,readyScenes:0,blockedScenes:0};
+ const rows=[...scenes.values()].sort((a,b)=>a.sceneId.localeCompare(b.sceneId));
+ rows.forEach(s=>{const hasImage=s.tasks.some(t=>t.kind==="IMAGE"&&t.status==="RESULT_IMPORTED"&&byId.has(t.assetId));const hasVideo=s.tasks.some(t=>t.kind==="VIDEO"&&t.status==="RESULT_IMPORTED"&&byId.has(t.assetId));s.readiness=hasImage&&hasVideo&&s.pending===0&&s.revision===0&&s.rejected===0&&s.missingAssets===0?"REVIEWED / READY FOR HUMAN SIGN-OFF":"IN PROGRESS";if(s.readiness.startsWith("REVIEWED"))counts.readyScenes++;else counts.blockedScenes++;});
+ return {schema:"AEX-PRODUCTION-ORCHESTRATION-V15",generatedAt:new Date().toISOString(),summary:counts,scenes:rows,orphanAssets:orphans.map(a=>({id:a.id,name:a.name,scene:a.scene,review:a.review})),tasks:tasks.map(t=>({id:t.id,sceneId:t.sceneId,kind:t.kind,status:t.status,model:t.model,createdAt:t.createdAt,importedAt:t.importedAt,assetId:t.assetId,attempts:Array.isArray(t.attempts)?t.attempts:[]}))};
+}
+function event(type,task,detail){events.push({id:"evt-"+Date.now()+"-"+events.length,type,taskId:task.id,sceneId:task.sceneId||"UNKNOWN",at:new Date().toISOString(),detail});saveEvents();}
+function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;n.textContent=text;return n;}
+function render(report){
+ latest=report;const s=report.summary;
+ $("v15-status").textContent=s.blockedScenes?"NEEDS ATTENTION":"INVENTORY READY";
+ $("v15-time").textContent=new Date(report.generatedAt).toLocaleString();
+ $("v15-summary").textContent=s.scenes+" scenes · "+s.tasks+" tasks · "+s.assets+" assets · "+s.readyScenes+" ready · "+s.blockedScenes+" in progress · "+s.orphanAssets+" unlinked assets · "+s.missingAssets+" missing task-to-asset links.";
+ const metrics=$("v15-metrics");metrics.replaceChildren();
+ [["Tasks",s.tasks],["Imported",s.imported],["Approved",s.approved],["Pending",s.pending],["Needs revision",s.revision],["Rejected",s.rejected],["Orphan assets",s.orphanAssets],["Missing assets",s.missingAssets]].forEach(([k,v])=>metrics.append(node("span","v15-metric",k+": "+v)));
+ const root=$("v15-scenes");root.replaceChildren();
+ if(!report.scenes.length)root.append(node("p","empty-state","No scene tasks found. Create tasks in V14 after building a V13 package."));
+ report.scenes.forEach(scene=>{const card=node("article","v15-scene","");const head=node("div","v15-scene-head","");head.append(node("strong","",scene.sceneId),node("span","v15-tag",scene.readiness));card.append(head);card.append(node("p","",scene.tasks.length+" tasks · "+scene.images+" image / "+scene.videos+" video · "+scene.imported+" imported · "+scene.approved+" approved · "+scene.pending+" pending · "+scene.revision+" revision · "+scene.rejected+" rejected · "+scene.missingAssets+" missing link"));scene.tasks.forEach(t=>{const row=node("div","v15-task", "");const body=node("div","v15-task-body","");body.append(node("strong","",t.kind+" · "+(t.model||"Model unspecified")),node("p","",t.status+" · "+(t.resultName||"No imported result")));row.append(body);if(t.status!=="RESULT_IMPORTED"){const retry=node("button","secondary","Retry task");retry.type="button";retry.addEventListener("click",()=>retryTask(t.id));row.append(retry);}card.append(row);});root.append(card);});
+ const timeline=$("v15-events");timeline.replaceChildren();
+ const combined=events.slice(-30).reverse();
+ if(!combined.length)timeline.append(node("p","empty-state","No orchestrator actions recorded yet. Task creation, prompt export, and imports remain visible in task timestamps."));
+ combined.forEach(e=>{const row=node("div","v15-event","");row.append(node("strong","",e.type+" · "+e.sceneId),node("p","",new Date(e.at).toLocaleString()+" · "+e.detail));timeline.append(row);});
+ $("v15-json").disabled=false;$("v15-md").disabled=false;
+}
+function retryTask(id){const tasks=readQueue(),t=tasks.find(x=>x.id===id);if(!t||t.status==="RESULT_IMPORTED")return;$("v15-message").textContent="Task not changed: it may be missing or already has an imported result.";if(!t)return;t.attempts=Array.isArray(t.attempts)?t.attempts:[];const attempt={number:t.attempts.length+1,at:new Date().toISOString(),previousStatus:t.status||"UNKNOWN",action:"MANUAL_RETRY"};t.attempts.push(attempt);t.status="PROMPT_READY";t.lastRetryAt=attempt.at;localStorage.setItem(QUEUE_KEY,JSON.stringify(tasks));event("TASK_RETRY",t,"Attempt "+attempt.number+" appended; status reset to PROMPT_READY. Prior task and asset history retained.");$("v15-message").textContent="Retry recorded for "+t.sceneId+" "+t.kind+". Export the prompt again from V14.";refresh();}
+async function refresh(){try{events=readEvents();const [assets]=await Promise.all([getAssets()]);render(reconcile(readQueue(),assets));$("v15-message").textContent="Orchestration inventory refreshed using the V14 local queue and a read-only Asset Register scan.";}catch(e){$("v15-status").textContent="SCAN FAILED";$("v15-message").textContent="Could not read local Asset Register: "+e.message;}}
+$("v15-refresh").addEventListener("click",refresh);
+$("v15-json").addEventListener("click",()=>{if(latest)download("AEX-Production-Orchestration-V15.json","application/json",JSON.stringify({...latest,events},null,2));});
+$("v15-md").addEventListener("click",()=>{if(!latest)return;const lines=["# AEX Production Orchestration V15","", "Generated: "+latest.generatedAt,"","## Summary",...Object.entries(latest.summary).map(([k,v])=>"- "+k+": "+v),"","## Scenes",...latest.scenes.flatMap(s=>["### "+s.sceneId+" — "+s.readiness,"- Tasks: "+s.tasks.length+"; imported: "+s.imported+"; approved: "+s.approved+"; pending: "+s.pending+"; revision: "+s.revision+"; rejected: "+s.rejected+"; missing links: "+s.missingAssets,...s.tasks.map(t=>"  - "+t.kind+": "+t.status)]),"","## Orphan assets",...latest.orphanAssets.map(a=>"- "+a.name+" ("+a.id+") — "+a.review),"","## Orchestrator events",...events.map(e=>"- "+e.at+" "+e.type+" "+e.sceneId+": "+e.detail)];download("AEX-Production-Orchestration-V15.md","text/markdown;charset=utf-8",lines.join("\n"));});
+window.AEXOrchestratorTest=Object.freeze({reconcile,readQueue:()=>readQueue(),eventCount:()=>events.length});
+events=readEvents();refresh();
+})();
