@@ -140,8 +140,24 @@
       <div id="asset-list" class="asset-list"><p class="empty-state">No assets registered yet.</p></div>
       <p class="disclaimer">Review status is a human-entered record, not automated visual analysis. The manifest contains metadata only; media binaries remain in this browser and should be backed up separately.</p>
     </section>
+\n
+    <section class="package-builder panel" aria-label="Final production package builder">
+      <div class="section-heading"><span>05</span><div><h2>Final production package builder</h2><p>Assemble prompts, workflow approvals, asset records, and original media into one portable ZIP archive.</p></div></div>
+      <div class="package-summary" id="package-summary">Preparing local project inventory…</div>
+      <div class="package-options">
+        <label class="check"><input type="checkbox" id="package-include-prompts" checked> Include current prompt outputs</label>
+        <label class="check"><input type="checkbox" id="package-include-workflow" checked> Include workflow and approval history</label>
+        <label class="check"><input type="checkbox" id="package-include-assets" checked> Include registered original media files</label>
+      </div>
+      <div class="package-actions">
+        <button type="button" class="primary" id="package-build">Build and download production ZIP</button>
+        <button type="button" class="secondary" id="package-refresh">Refresh inventory</button>
+      </div>
+      <div id="package-message" class="workflow-message" role="status">The ZIP is assembled locally in your browser. No project files are uploaded.</div>
+      <p class="disclaimer">The archive includes only data available in this browser session. It does not certify that media is technically compliant or that all stages are approved. Review the package manifest before delivery.</p>
+    </section>
 \n    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
-  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>
+  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>
 </body>
 </html>
