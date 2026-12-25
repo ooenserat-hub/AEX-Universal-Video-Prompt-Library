@@ -99,6 +99,7 @@
     }catch(err){say("Package build failed: "+err.message);}
     finally{$("package-build").disabled=false;$("package-build").textContent="Build and download production ZIP";}
   }
+  window.AEXPackageTest=Object.freeze({makeZip,crc32});
   $("package-build").addEventListener("click",build);
   $("package-refresh").addEventListener("click",()=>inventory().then(()=>say("Project inventory refreshed.")).catch(e=>say("Inventory failed: "+e.message)));
   getDb().then(d=>{db=d;return inventory();}).then(()=>say("Inventory ready. Choose package contents and build the ZIP.")).catch(e=>say("Asset database unavailable: "+e.message));
