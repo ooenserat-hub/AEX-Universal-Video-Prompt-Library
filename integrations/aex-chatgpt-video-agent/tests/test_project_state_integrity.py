@@ -81,6 +81,13 @@ class ProjectStateIntegrityTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.get_project(self.project_id)
 
+    def test_awaiting_approval_requires_at_least_one_scene(self):
+        record = self.workspace.get_project(self.project_id)
+        record["status"] = "awaiting_approval"
+        self.path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.get_project(self.project_id)
+
     def test_approved_project_requires_every_scene_to_be_approved(self):
         self.add_prompted_scene(1)
         self.workspace.mark_awaiting_approval(self.project_id)
