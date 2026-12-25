@@ -93,3 +93,9 @@ existing 10,000-entry editing-sequence validation ceiling; these limits bound
 metadata processing and do not imply that a project of that maximum size is
 recommended for normal production use. Oversized or over-limit records are
 rejected as invalid project data without being partially written.
+
+
+Quality-control input limits are enforced before iteration and persistence:
+each scene accepts at most 50 checks and 50 issues; project-level QC accepts at
+most 100 checks and 100 issues. Over-limit lists are rejected rather than
+silently truncated.
