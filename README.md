@@ -100,3 +100,7 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Safe Recovery & Restore V17** — verifies V16 archive structure, CRC-32, required records, and manifest SHA-256 before showing a restore preview. Applying stores the archive entries atomically in a separate IndexedDB recovery vault; it never replaces active workflow, queue, or asset records.
 - [V17 recovery validation](TESTING/V17_RECOVERY_VALIDATION.md) — implementation scope, integrity policy, test evidence, and limitations.
+
+
+- **Recovery Vault Manager V18** — lists isolated V17 recovery snapshots, inspects workflow/task/media metadata, revalidates stored CRC-32 and manifest SHA-256 digests, and rebuilds a ZIP export only after successful verification. It does not activate, delete, or overwrite project data.
+- [V18 Recovery Vault validation](TESTING/V18_RECOVERY_VAULT_VALIDATION.md) — scope, integrity checks, safety boundaries, and remaining acceptance tests.
