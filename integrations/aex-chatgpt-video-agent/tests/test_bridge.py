@@ -81,7 +81,7 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.set_project_quality(self.project_id, [], [], [])
 
-
+    def test_duplicate_scene_number_rejected(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         with self.assertRaises(InvalidProjectData):
             self.workspace.add_scene(self.project_id, 1, "Duplicate", "Another scene", 5)
