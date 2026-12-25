@@ -45,6 +45,7 @@ The repository includes the prompt library and a local production workspace (V2�
 - [100 reusable video prompts](PROMPT_LIBRARY/100_REUSABLE_VIDEO_PROMPTS.md)
 - [Story-to-Scenes Master Prompt](PROMPT_LIBRARY/STORY_TO_SCENES_MASTER_PROMPT.md) — converts an idea or story into a timed scene and shot plan.
 - [Scene Image Prompts Master](PROMPT_LIBRARY/SCENE_IMAGE_PROMPTS_MASTER.md) — creates character, location, prop, and scene-keyframe image prompts.
+- [Scene Video Prompts Master](PROMPT_LIBRARY/SCENE_VIDEO_PROMPTS_MASTER.md) — creates one motion-specific video prompt per approved shot.
 - [Prompt library index](PROMPT_LIBRARY/INDEX.md)
 - [Negative prompt toolkit](PROMPT_LIBRARY/NEGATIVE_PROMPT_TOOLKIT.md)
 - [30 precise camera movements](CAMERA_MOVEMENTS/30_PRECISE_CAMERA_MOVES.md)
