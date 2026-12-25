@@ -247,7 +247,7 @@
       <div id="v12-results" class="v12-results" aria-live="polite"></div>
       <p class="disclaimer">A READY result means the recorded metadata satisfies these rules, not that the generated media is visually correct. Human review remains mandatory.</p>
     </section>
-    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
+    <section class="generation-bridge panel" aria-label="Production generation bridge"><div class="section-heading"><span>13</span><div><h2>Production generation bridge</h2><p>Package scene-specific image and video prompts with character locks, reference metadata, and model-neutral adaptation notes.</p></div></div><div class="v13-actions"><button type="button" class="primary" id="v13-build">Build generation package</button><button type="button" class="secondary" id="v13-json" disabled>Export JSON</button><button type="button" class="secondary" id="v13-md" disabled>Export Markdown</button></div><div class="gate-status-row"><span id="v13-status" class="status">NOT BUILT</span><span id="v13-time" class="gate-timestamp">Waiting for package</span></div><div id="v13-summary" class="gate-summary">Build requires a generated prompt package and a complete Character Bible. Reference matching is metadata-based; no external model is called.</div><div id="v13-results" class="v13-results" aria-live="polite"></div><p class="disclaimer">This bridge prepares prompt packages only. It does not generate images or videos, connect to model APIs, or claim that reference assets have been visually matched. Human approval is required before production.</p></section><footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
   <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>\n  <script src="./quality-gate.js"></script>
   <script src="./e2e-tests.js"></script>
@@ -256,5 +256,6 @@
   <script src="./character-studio.js"></script>
   <script src="./visual-assets.js"></script>
   <script src="./continuity-monitor.js"></script>
+  <script src="./generation-bridge.js"></script>
 </body>
 </html>
