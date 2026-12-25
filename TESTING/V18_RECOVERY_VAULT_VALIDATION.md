@@ -15,6 +15,7 @@
 - Browser storage quota and large ZIP memory use remain device-dependent.
 
 ## Verification status
-- E2E source assertions cover script order, UI references, vault-only reads, export gating, and no-delete/no-active-write policy.
-- JavaScript syntax and isolated runtime tests are pending final execution after commit.
+- JavaScript syntax checks passed for `recovery-vault-v18.js` and `e2e-tests.js`.
+- Static integration checks passed: all 17 application scripts are linked in the expected order; every V18 DOM reference resolves; E2E assertions for vault-only reads, export gating, and no-delete/no-active-write policy are present.
+- The E2E button and a browser runtime session have not been executed; no V17 recovery snapshot was available for a real vault/export round trip.
 - Real Android browser acceptance and a real V17 vault snapshot export remain pending.
