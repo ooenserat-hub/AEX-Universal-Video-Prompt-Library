@@ -14,10 +14,10 @@ import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .project_validation import validate_project_record
+from .project_validation import _safe_relative_asset_path, validate_project_record
 
 PROJECT_SCHEMA = "AEX-PRODUCTION-PROJECT-V1"
 PROJECT_ID_RE = re.compile(r"^[a-f0-9]{32}$")
@@ -357,9 +357,13 @@ class ProductionWorkspace:
         allowed_types = {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}
         if asset_type not in allowed_types:
             raise InvalidProjectData("Unsupported asset_type.")
-        rel = Path(_clean_text(relative_path, "relative_path", 500))
-        if rel.is_absolute() or ".." in rel.parts:
-            raise InvalidProjectData("Asset path must be relative and cannot traverse directories.")
+        relative_path = _clean_text(relative_path, "relative_path", 500)
+        try:
+            _safe_relative_asset_path(relative_path, "relative_path")
+        except ValueError as exc:
+            raise InvalidProjectData(str(exc)) from exc
+        # Store paths in a platform-independent POSIX form after validation.
+        rel = PurePosixPath(relative_path)
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
         if not isinstance(description, str):
