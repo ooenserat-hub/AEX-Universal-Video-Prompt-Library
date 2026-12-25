@@ -75,3 +75,6 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 - **Production Intelligence Engine V9** — generates a continuity bible, immutable visual anchors, scene-by-scene production cards, and a pre-production risk register from the current brief. It is deterministic and local-only; it does not use an AI API or validate rendered media.
 
 - [V9 Production Intelligence validation](TESTING/V9_PRODUCTION_INTELLIGENCE_VALIDATION.md) — runtime evidence, limitations, and Android acceptance checklist.
+
+- **Character & Visual Consistency Studio V10** — builds a structured character bible, fixed visual anchors, reference-sheet prompt, and scene-level completeness audit. Local-only and rules-based; it does not inspect generated media.
+- [V10 Character Studio validation](TESTING/V10_CHARACTER_STUDIO_VALIDATION.md) — implementation scope, test evidence, and acceptance limitations.
