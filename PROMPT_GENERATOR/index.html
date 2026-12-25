@@ -226,6 +226,18 @@
       </div>
       <p class="disclaimer">A completed bible is a proposed reference specification, not an approved character asset. Review it and create an actual reference image before production.</p>
     </section>
+    
+    <section class="visual-assets panel" aria-label="Visual reference asset intelligence">
+      <div class="section-heading"><span>11</span><div><h2>Visual reference asset intelligence</h2><p>Bind real local media to character identities, scenes, and visual roles. Preserve originals and record approval separately.</p></div></div>
+      <div class="v11-toolbar">
+        <button type="button" class="primary" id="v11-refresh">Scan local asset register</button>
+        <button type="button" class="secondary" id="v11-export" disabled>Export reference manifest</button>
+      </div>
+      <div class="gate-status-row"><span id="v11-status" class="status">NOT SCANNED</span><span id="v11-count" class="gate-timestamp">No asset scan yet</span></div>
+      <div id="v11-summary" class="gate-summary">Reads existing local IndexedDB media. It does not upload, modify, delete, or visually analyze original files. Metadata changes are saved only when you select Save binding.</div>
+      <div id="v11-list" class="v11-list"><p class="empty-state">Scan the local asset register to begin.</p></div>
+      <p class="disclaimer">SHA-256 is calculated from the original file when Web Crypto is available. A checksum confirms file identity, not visual similarity or content correctness. Reference approval is a human decision.</p>
+    </section>
     <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
   <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>\n  <script src="./quality-gate.js"></script>
@@ -233,5 +245,6 @@
   <script src="./compatibility.js"></script>
   <script src="./production-intelligence.js"></script>
   <script src="./character-studio.js"></script>
+  <script src="./visual-assets.js"></script>
 </body>
 </html>
