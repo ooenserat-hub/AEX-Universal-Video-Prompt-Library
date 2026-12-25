@@ -6,7 +6,9 @@ generate media, invoke providers, execute commands, publish, or modify AEX.
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -65,9 +67,22 @@ class ProductionWorkspace:
 
     def _write(self, project: dict[str, Any]) -> dict[str, Any]:
         path = self._project_path(project["project_id"])
-        temp = path.with_suffix(".json.tmp")
-        temp.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
-        temp.replace(path)
+        # Create a unique temporary file inside the workspace using exclusive
+        # creation. A predictable ".json.tmp" path could be pre-planted as a
+        # symlink and redirect the write outside the workspace.
+        fd, temp_name = tempfile.mkstemp(
+            prefix=f".{project['project_id']}.",
+            suffix=".tmp",
+            dir=self.root,
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(project, stream, ensure_ascii=False, indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp_name, path)
+        finally:
+            Path(temp_name).unlink(missing_ok=True)
         return project
 
     def create_project(
