@@ -70,6 +70,10 @@ class StreamableHTTPWireTests(unittest.TestCase):
             thread.join(timeout=10)
             self.assertFalse(thread.is_alive(), "Uvicorn listener did not shut down")
 
+        # A clean shutdown must release the TCP port, not merely stop the thread.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as released:
+            released.bind(("127.0.0.1", port))
+
 
 if __name__ == "__main__":
     unittest.main()
