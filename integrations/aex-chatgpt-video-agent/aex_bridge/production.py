@@ -17,8 +17,9 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .project_validation import _safe_relative_asset_path, validate_project_record
+from .project_validation import MAX_PROJECT_SCENES, _safe_relative_asset_path, validate_project_record
 
+MAX_PROJECT_FILE_BYTES = 64 * 1024 * 1024
 PROJECT_SCHEMA = "AEX-PRODUCTION-PROJECT-V1"
 PROJECT_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 SCENE_STATUSES = {"planned", "prompts_ready", "awaiting_approval", "approved_for_generation", "generated", "ready_for_edit", "editing", "edited", "qc_passed", "needs_revision", "blocked"}
@@ -111,7 +112,17 @@ class ProductionWorkspace:
         if not path.is_file():
             raise ProjectNotFound(f"Project not found: {project_id}")
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            if path.stat().st_size > MAX_PROJECT_FILE_BYTES:
+                raise InvalidProjectData("Project record exceeds the 64 MiB size limit.")
+            # Bound the actual read as well as the stat check so a file that
+            # grows between stat() and open() cannot cause an unbounded read.
+            with path.open("rb") as stream:
+                raw = stream.read(MAX_PROJECT_FILE_BYTES + 1)
+            if len(raw) > MAX_PROJECT_FILE_BYTES:
+                raise InvalidProjectData("Project record exceeds the 64 MiB size limit.")
+            data = json.loads(raw.decode("utf-8"))
+        except InvalidProjectData:
+            raise
         except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as exc:
             raise InvalidProjectData("Project record is not valid UTF-8 JSON or exceeds the parser nesting limit.") from exc
         except OSError as exc:
@@ -132,6 +143,8 @@ class ProductionWorkspace:
         scenes = data.get("scenes")
         if not isinstance(scenes, list):
             raise InvalidProjectData("Project scenes must be a list.")
+        if len(scenes) > MAX_PROJECT_SCENES:
+            raise InvalidProjectData(f"Project cannot contain more than {MAX_PROJECT_SCENES} scenes.")
         scene_numbers = set()
         for scene in scenes:
             if not isinstance(scene, dict):
@@ -168,6 +181,9 @@ class ProductionWorkspace:
 
     def _write(self, project: dict[str, Any]) -> dict[str, Any]:
         path = self._project_path(project["project_id"])
+        payload = json.dumps(project, ensure_ascii=False, indent=2).encode("utf-8")
+        if len(payload) > MAX_PROJECT_FILE_BYTES:
+            raise InvalidProjectData("Project record exceeds the 64 MiB size limit.")
         # Create a unique temporary file inside the workspace using exclusive
         # creation. A predictable ".json.tmp" path could be pre-planted as a
         # symlink and redirect the write outside the workspace.
@@ -177,8 +193,8 @@ class ProductionWorkspace:
             dir=self.root,
         )
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(project, stream, ensure_ascii=False, indent=2)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(payload)
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temp_name, path)
@@ -259,6 +275,8 @@ class ProductionWorkspace:
         estimated_duration_seconds: int = 5,
     ) -> dict[str, Any]:
         project = self._read(project_id)
+        if len(project["scenes"]) >= MAX_PROJECT_SCENES:
+            raise InvalidProjectData(f"Project cannot contain more than {MAX_PROJECT_SCENES} scenes.")
         if isinstance(scene_number, bool) or not isinstance(scene_number, int) or scene_number < 1:
             raise InvalidProjectData("scene_number must be a positive integer.")
         if any(s["scene_number"] == scene_number for s in project["scenes"]):

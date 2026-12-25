@@ -83,3 +83,13 @@ The following records the local environment at the time of the original Phase 4 
 The current test inventory and CI workflow supersede the old filenames referenced in that snapshot. CI installs the pinned `mcp==2.4.1` dependency and runs the present suite, including `test_mcp_cli_stdio.py`, `test_mcp_http_live.py`, `test_mcp_lifecycle.py`, and the runtime tests.
 
 No tunnel, public HTTP listener, external provider, AEX repository modification, or publishing action was performed in that historical local run.
+
+## Workspace resource limits
+
+The local workspace enforces bounded project records before JSON parsing and
+before writing. A persisted project JSON file may not exceed 64 MiB, and a
+project may contain at most 10,000 scenes. The scene ceiling matches the
+existing 10,000-entry editing-sequence validation ceiling; these limits bound
+metadata processing and do not imply that a project of that maximum size is
+recommended for normal production use. Oversized or over-limit records are
+rejected as invalid project data without being partially written.
