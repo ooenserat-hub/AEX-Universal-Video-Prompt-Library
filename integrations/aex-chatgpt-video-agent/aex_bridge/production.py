@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .project_validation import validate_project_record
+
 PROJECT_SCHEMA = "AEX-PRODUCTION-PROJECT-V1"
 PROJECT_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 SCENE_STATUSES = {"planned", "prompts_ready", "awaiting_approval", "approved_for_generation", "generated", "ready_for_edit", "editing", "edited", "qc_passed", "needs_revision", "blocked"}
@@ -151,6 +153,10 @@ class ProductionWorkspace:
         if data["status"] == "awaiting_approval" and any(
                 scene["status"] != "awaiting_approval" for scene in scenes):
             raise InvalidProjectData("Awaiting-approval project has inconsistent scene states.")
+        try:
+            validate_project_record(data)
+        except ValueError as exc:
+            raise InvalidProjectData(str(exc)) from exc
         return data
 
     def _write(self, project: dict[str, Any]) -> dict[str, Any]:
