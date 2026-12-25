@@ -39,11 +39,67 @@ class StreamableHTTPWireTests(unittest.TestCase):
                     self.assertIsNotNone(initialized)
                     tools = await session.list_tools()
                     names = {tool.name for tool in tools.tools}
-                    self.assertIn("aex_source_info", names)
+                    expected_tools = {
+                        "aex_source_info", "aex_list_prompt_modules",
+                        "aex_get_prompt_module", "aex_get_quality_rules",
+                        "aex_create_production_project", "aex_add_production_scene",
+                        "aex_save_scene_prompts", "aex_get_production_project",
+                        "aex_prepare_production_handoff", "aex_request_generation_approval",
+                        "aex_record_generation_approval", "aex_update_production_brief",
+                        "aex_save_story", "aex_set_references",
+                        "aex_update_production_settings", "aex_register_scene_asset",
+                        "aex_record_scene_status", "aex_set_scene_quality",
+                        "aex_set_project_quality", "aex_set_edit_plan",
+                        "aex_export_production_manifest",
+                    }
+                    self.assertEqual(names, expected_tools)
                     result = await session.call_tool("aex_source_info", {})
                     self.assertFalse(result.is_error)
                     payload = json.loads(result.content[0].text)
                     self.assertEqual(payload["access_mode"], "READ_ONLY")
+
+                    created = await session.call_tool(
+                        "aex_create_production_project", {"title": "Loopback integration fixture"}
+                    )
+                    self.assertFalse(created.is_error)
+                    project = json.loads(created.content[0].text)
+                    project_id = project["project_id"]
+
+                    added = await session.call_tool(
+                        "aex_add_production_scene",
+                        {"project_id": project_id, "scene_number": 1,
+                         "purpose": "Opening", "visual_description": "A sunrise"},
+                    )
+                    self.assertFalse(added.is_error)
+                    saved = await session.call_tool(
+                        "aex_save_scene_prompts",
+                        {"project_id": project_id, "scene_number": 1,
+                         "image_prompt": "Warm sunrise", "video_prompt": "Slow cinematic pan"},
+                    )
+                    self.assertFalse(saved.is_error)
+                    requested = await session.call_tool(
+                        "aex_request_generation_approval", {"project_id": project_id}
+                    )
+                    self.assertFalse(requested.is_error)
+                    approved = await session.call_tool(
+                        "aex_record_generation_approval",
+                        {"project_id": project_id, "approval_phrase": "APPROVE GENERATION"},
+                    )
+                    self.assertFalse(approved.is_error)
+                    changed = await session.call_tool(
+                        "aex_update_production_brief",
+                        {"project_id": project_id, "logline": "A revised premise"},
+                    )
+                    self.assertFalse(changed.is_error)
+                    handoff = await session.call_tool(
+                        "aex_prepare_production_handoff", {"project_id": project_id}
+                    )
+                    self.assertFalse(handoff.is_error)
+                    handoff_payload = json.loads(handoff.content[0].text)
+                    self.assertFalse(handoff_payload["generation_authorized"])
+                    self.assertEqual(
+                        handoff_payload["execution_status"], "NOT_EXECUTED_BY_THIS_BRIDGE"
+                    )
 
         with tempfile.TemporaryDirectory() as workspace:
             with patch.dict(os.environ, {"AEX_WORKSPACE_PATH": workspace}):
