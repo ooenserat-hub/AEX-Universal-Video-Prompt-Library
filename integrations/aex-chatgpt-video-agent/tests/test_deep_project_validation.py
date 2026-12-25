@@ -17,7 +17,9 @@ class DeepProjectValidationTests(unittest.TestCase):
         self.path = self.workspace.root / f"{self.project_id}.json"
 
     def corrupt_and_assert_rejected(self, mutate):
-        record = self.workspace.get_project(self.project_id)
+        # Read the persisted JSON directly so deliberately corrupted records can
+        # be written even when the workspace correctly rejects them on read.
+        record = json.loads(self.path.read_text(encoding="utf-8"))
         mutate(record)
         self.path.write_text(json.dumps(record), encoding="utf-8")
         with self.assertRaises(InvalidProjectData):
