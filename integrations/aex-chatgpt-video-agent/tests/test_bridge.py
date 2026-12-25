@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from aex_bridge.catalog import SourceCatalog, SourceIntegrityError, SourcePathError, git_blob_sha
+from aex_bridge.catalog import CatalogError, SourceCatalog, SourceIntegrityError, SourcePathError, git_blob_sha
 from aex_bridge.production import (MAX_PROJECT_SCENES, InvalidProjectData,
                                    ProductionWorkspace)
 
@@ -14,6 +14,49 @@ class CatalogTests(unittest.TestCase):
     def test_git_blob_sha_matches_git_object_format(self):
         data = b"hello\n"
         self.assertEqual(git_blob_sha(data), hashlib.sha1(b"blob 6\0" + data).hexdigest())
+
+
+    def test_catalog_rejects_oversized_manifest_before_parsing(self):
+        with tempfile.TemporaryDirectory() as td:
+            manifest = Path(td) / "manifest.json"
+            manifest.write_bytes(b" " * 129)
+            with patch("aex_bridge.catalog.MAX_MANIFEST_BYTES", 128):
+                with self.assertRaisesRegex(CatalogError, "1 MiB size limit"):
+                    SourceCatalog(td, manifest)
+
+    def test_catalog_rejects_manifest_entry_overflow(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            manifest = root / "manifest.json"
+            payload = {
+                "schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "fixture/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY",
+                "files": [{"path": f"{index}.md", "role": f"role-{index}"} for index in range(2)],
+            }
+            manifest.write_text(json.dumps(payload), encoding="utf-8")
+            with patch("aex_bridge.catalog.MAX_MANIFEST_ENTRIES", 1):
+                with self.assertRaisesRegex(CatalogError, "at most 1 entries"):
+                    SourceCatalog(root, manifest)
+
+    def test_catalog_rejects_oversized_source_before_integrity_hashing(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            content = "x" * 17
+            (root / "prompt.md").write_text(content, encoding="utf-8")
+            manifest = root / "manifest.json"
+            payload = {
+                "schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "fixture/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY",
+                "files": [{"path": "prompt.md", "role": "scene_image",
+                           "git_blob_sha": git_blob_sha(content.encode())}],
+            }
+            manifest.write_text(json.dumps(payload), encoding="utf-8")
+            catalog = SourceCatalog(root, manifest)
+            with patch("aex_bridge.catalog.MAX_SOURCE_FILE_BYTES", 16):
+                with self.assertRaisesRegex(CatalogError, "1 MiB size limit"):
+                    catalog.read_text("prompt.md")
 
     def test_catalog_reads_allowlisted_pinned_file(self):
         with tempfile.TemporaryDirectory() as td:
@@ -211,6 +254,24 @@ class ProductionTests(unittest.TestCase):
             self.workspace.register_scene_asset(
                 self.project_id, 1, "image", "assets\\\\outside.png"
             )
+
+
+    def test_scene_quality_rejects_excessive_check_count_without_writing(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise")
+        with self.assertRaisesRegex(InvalidProjectData, "at most 50"):
+            self.workspace.set_scene_quality(
+                self.project_id, 1, "passed", ["ok"] * 51, []
+            )
+        saved = self.workspace.get_project(self.project_id)
+        self.assertEqual(saved["scenes"][0]["quality_control"]["status"], "not_checked")
+
+    def test_project_quality_rejects_excessive_check_count_without_writing(self):
+        with self.assertRaisesRegex(InvalidProjectData, "at most 100"):
+            self.workspace.set_project_quality(
+                self.project_id, "passed", ["ok"] * 101, []
+            )
+        saved = self.workspace.get_project(self.project_id)
+        self.assertEqual(saved["quality_control"]["status"], "not_started")
 
     def test_scene_quality_rejects_overlong_text_without_corrupting_project(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
