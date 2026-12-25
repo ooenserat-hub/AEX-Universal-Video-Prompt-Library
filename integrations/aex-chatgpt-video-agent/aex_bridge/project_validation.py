@@ -73,7 +73,7 @@ def _quality(value: Any, field: str, allowed: set[str], max_items: int) -> None:
 def validate_project_record(data: dict[str, Any]) -> None:
     """Raise ValueError when a persisted project record is structurally unsafe."""
     _text(data.get("title"), "title", 180)
-    if data.get("format") not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
+    if not isinstance(data.get("format"), str) or data["format"] not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
         raise ValueError("format is unsupported.")
     _text(data.get("language"), "language", 60)
     _text(data.get("target_platform"), "target_platform", 80)
