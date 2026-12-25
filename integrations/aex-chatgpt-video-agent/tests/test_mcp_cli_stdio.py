@@ -56,7 +56,8 @@ class CLIRuntimeTests(unittest.TestCase):
             }), encoding="utf-8")
             workspace_root = root / "workspace"
             asyncio.run(exercise(project_root, source_root, manifest_path, workspace_root))
-            self.assertFalse(workspace_root.exists())
+            self.assertTrue(workspace_root.is_dir())
+            self.assertEqual(list(workspace_root.iterdir()), [])
 
 
 if __name__ == "__main__":
