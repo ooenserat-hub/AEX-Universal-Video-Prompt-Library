@@ -368,8 +368,9 @@ class ProductionWorkspace:
         scene = self._find_scene(project, scene_number)
         if not isinstance(description, str):
             raise InvalidProjectData("description must be text.")
+        description = description.strip()[:1000]
         scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
-                                "path": rel.as_posix(), "description": description[:1000],
+                                "path": rel.as_posix(), "description": description,
                                 "registered_at": _utc_now()})
         scene["updated_at"] = _utc_now()
         project["updated_at"] = _utc_now()
