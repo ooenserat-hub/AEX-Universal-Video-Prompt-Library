@@ -81,6 +81,16 @@ class ProjectStateIntegrityTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.get_project(self.project_id)
 
+    def test_approved_project_requires_every_scene_to_be_approved(self):
+        self.add_prompted_scene(1)
+        self.workspace.mark_awaiting_approval(self.project_id)
+        self.workspace.approve_generation(self.project_id, "APPROVE GENERATION")
+        record = self.workspace.get_project(self.project_id)
+        record["scenes"][0]["status"] = "planned"
+        self.path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.get_project(self.project_id)
+
     def test_scene_approval_gate_states_require_project_level_workflow(self):
         self.add_prompted_scene(1)
         for status in ("awaiting_approval", "approved_for_generation"):
