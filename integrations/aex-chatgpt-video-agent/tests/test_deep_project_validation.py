@@ -17,7 +17,9 @@ class DeepProjectValidationTests(unittest.TestCase):
         self.path = self.workspace.root / f"{self.project_id}.json"
 
     def corrupt_and_assert_rejected(self, mutate):
-        record = self.workspace.get_project(self.project_id)
+        # Read the persisted JSON directly so deliberately corrupted records can
+        # be written even when the workspace correctly rejects them on read.
+        record = json.loads(self.path.read_text(encoding="utf-8"))
         mutate(record)
         self.path.write_text(json.dumps(record), encoding="utf-8")
         with self.assertRaises(InvalidProjectData):
@@ -74,6 +76,32 @@ class DeepProjectValidationTests(unittest.TestCase):
         loaded = self.workspace.get_project(self.project_id)
         self.assertEqual(loaded["references"]["characters"][0]["name"], "Hero")
         self.assertEqual(loaded["edit_plan"]["sequence"], [1])
+
+
+    def test_rejects_windows_drive_asset_paths_in_references(self):
+        for unsafe_path in ("C:/outside.png", "D:\\outside.png"):
+            with self.subTest(path=unsafe_path):
+                def mutate(data):
+                    data["references"]["characters"] = [{
+                        "name": "Hero", "description": "A hero",
+                        "reference_prompt": None, "asset_path": unsafe_path,
+                    }]
+                self.corrupt_and_assert_rejected(mutate)
+
+    def test_rejects_windows_drive_asset_paths_in_scenes(self):
+        self.workspace.add_scene(self.project_id, 1, "Purpose", "Description")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/frame.png")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][0]["assets"][0].update(path="C:/outside.png")
+        )
+
+    def test_rejects_single_backslash_asset_paths(self):
+        def mutate(data):
+            data["references"]["locations"] = [{
+                "name": "City", "description": "A city",
+                "reference_prompt": None, "asset_path": "assets\\outside.png",
+            }]
+        self.corrupt_and_assert_rejected(mutate)
 
 
 if __name__ == "__main__":

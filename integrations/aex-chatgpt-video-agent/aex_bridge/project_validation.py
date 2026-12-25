@@ -51,7 +51,8 @@ def _safe_relative_asset_path(value: Any, field: str) -> None:
         return
     _text(value, field, 500)
     rel = PurePosixPath(value)
-    if rel.is_absolute() or ".." in rel.parts or "\\\\" in value:
+    has_windows_drive = len(value) >= 2 and value[0].isalpha() and value[1] == ":"
+    if rel.is_absolute() or has_windows_drive or ".." in rel.parts or "\\" in value:
         raise ValueError(f"{field} must be a safe relative POSIX path.")
 
 
@@ -119,11 +120,7 @@ def validate_project_record(data: dict[str, Any]) -> None:
             if asset.get("type") not in {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}:
                 raise ValueError("Asset type is unsupported.")
             asset_path = asset.get("path")
-            _text(asset_path, "asset.path", 500)
-            from pathlib import PurePosixPath
-            rel = PurePosixPath(asset_path)
-            if rel.is_absolute() or ".." in rel.parts or "\\" in asset_path:
-                raise ValueError("Asset path must be a safe relative POSIX path.")
+            _safe_relative_asset_path(asset_path, f"scenes[{index}].assets[{asset_index}].path")
             _text(asset.get("description", ""), "asset.description", 1000) if asset.get("description") else None
             _text(asset.get("registered_at"), "asset.registered_at", 64)
         _quality(scene.get("quality_control"), f"scenes[{index}].quality_control", QUALITY_STATUSES, 50)
