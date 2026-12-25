@@ -29,6 +29,7 @@ class DeepProjectValidationTests(unittest.TestCase):
         mutations = (
             lambda data: data.pop("title"),
             lambda data: data.update(format="unknown_format"),
+            lambda data: data.update(format=[]),
             lambda data: data.update(language=""),
             lambda data: data.update(target_platform="x" * 81),
             lambda data: data.update(target_duration_seconds=True),
