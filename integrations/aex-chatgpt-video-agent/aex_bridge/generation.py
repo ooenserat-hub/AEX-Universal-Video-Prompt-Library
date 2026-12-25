@@ -202,8 +202,8 @@ class LocalMediaGenerationEngine:
         scene = next((s for s in project["scenes"] if s["scene_number"] == scene_number), None)
         if scene is None:
             raise ProjectNotFound(f"Scene not found: {scene_number}")
-        if scene["status"] != "approved_for_generation":
-            raise GenerationError("Scene is not approved for generation.")
+        if scene["status"] not in {"approved_for_generation", "generated"}:
+            raise GenerationError("Scene is not approved or already in its generation stage.")
         prompt_field = {"image": "image_prompt", "video": "video_prompt", "audio": "audio_prompt"}[media_kind]
         prompt = scene.get(prompt_field)
         if not prompt:

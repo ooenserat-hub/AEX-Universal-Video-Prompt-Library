@@ -448,8 +448,8 @@ class ProductionWorkspace:
         if project["status"] != "approved_for_generation" or not project["approval"]["generation"]:
             raise InvalidProjectData("Generated assets require an approved project.")
         scene = self._find_scene(project, scene_number)
-        if scene["status"] != "approved_for_generation":
-            raise InvalidProjectData("Generated assets require an approved scene.")
+        if scene["status"] not in {"approved_for_generation", "generated"}:
+            raise InvalidProjectData("Generated assets require an approved scene in its generation stage.")
         if len(scene["assets"]) >= 500:
             raise InvalidProjectData("A scene cannot contain more than 500 assets.")
         if not isinstance(description, str):

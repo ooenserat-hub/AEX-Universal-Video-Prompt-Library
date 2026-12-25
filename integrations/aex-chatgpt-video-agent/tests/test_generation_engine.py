@@ -62,6 +62,7 @@ class FakeWorkspace:
 
     def record_scene_status(self, project_id, scene_number, status, note):
         self.statuses.append(status)
+        self.project["scenes"][0]["status"] = status
 
 
 class GenerationTests(unittest.TestCase):
@@ -90,6 +91,11 @@ class GenerationTests(unittest.TestCase):
                 self.assertEqual(len(workspace.registered), 1)
                 self.assertEqual(workspace.statuses, ["generated"])
                 self.assertEqual((root / workspace.registered[0][1]).read_bytes(), b"PNG-FIXTURE")
+                # A single scene may generate image, video, and audio sequentially.
+                second = LocalMediaGenerationEngine(workspace).generate_scene_asset(
+                    "a" * 32, 1, "image", "image", timeout_seconds=10)
+                self.assertEqual(second["execution_status"], "COMPLETED")
+                self.assertEqual(len(workspace.registered), 2)
         finally:
             server.shutdown(); thread.join(timeout=5); server.server_close()
 
