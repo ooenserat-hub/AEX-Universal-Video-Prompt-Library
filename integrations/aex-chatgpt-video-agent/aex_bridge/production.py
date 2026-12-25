@@ -112,8 +112,8 @@ class ProductionWorkspace:
             raise ProjectNotFound(f"Project not found: {project_id}")
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise InvalidProjectData("Project record is not valid UTF-8 JSON.") from exc
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as exc:
+            raise InvalidProjectData("Project record is not valid UTF-8 JSON or exceeds the parser nesting limit.") from exc
         except OSError as exc:
             raise InvalidProjectData("Project record could not be read safely.") from exc
 
