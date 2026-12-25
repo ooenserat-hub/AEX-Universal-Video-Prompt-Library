@@ -96,3 +96,7 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 - **Versioned Delivery & Archive Manager V16** — creates separate local ZIP snapshots after confirming a current passing V6 Quality Gate and unchanged project fingerprint. Each entry is recorded with SHA-256 in the archive manifest; ZIP CRC-32 and directory structure are checked before download. It keeps an append-only local archive history and can verify a previously downloaded archive without extracting it. It does not automatically restore files or delete/overwrite previous versions.
 - [V16 archive manager validation](TESTING/V16_DELIVERY_ARCHIVE_VALIDATION.md) — scope, integrity checks, and remaining acceptance limits.
+
+
+- **Safe Recovery & Restore V17** — verifies V16 archive structure, CRC-32, required records, and manifest SHA-256 before showing a restore preview. Applying stores the archive entries atomically in a separate IndexedDB recovery vault; it never replaces active workflow, queue, or asset records.
+- [V17 recovery validation](TESTING/V17_RECOVERY_VALIDATION.md) — implementation scope, integrity policy, test evidence, and limitations.
