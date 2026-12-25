@@ -39,3 +39,6 @@ See `README_PHASE3.md` for loopback-only Streamable HTTP and the ChatGPT connect
 
 ## Phase 4
 See `README_PHASE4.md` for the local production workspace and orchestration tools.
+
+## Phase 5 — Local media generation
+See README_PHASE5.md for the local ComfyUI image/video/audio generation engine, FFmpeg assembly, setup, security boundaries, and tests.

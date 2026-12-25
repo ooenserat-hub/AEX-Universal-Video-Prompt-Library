@@ -50,7 +50,8 @@ class StreamableHTTPWireTests(unittest.TestCase):
                         "aex_update_production_settings", "aex_register_scene_asset",
                         "aex_record_scene_status", "aex_set_scene_quality",
                         "aex_set_project_quality", "aex_set_edit_plan",
-                        "aex_export_production_manifest",
+                        "aex_export_production_manifest", "aex_generate_scene_asset",
+                        "aex_render_project_video",
                     }
                     self.assertEqual(names, expected_tools)
                     result = await session.call_tool("aex_source_info", {})

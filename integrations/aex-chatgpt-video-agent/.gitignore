@@ -1,0 +1,8 @@
+workspaces/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!workflows/README.md
+workflows/*.json
+!workflows/example-image.json
