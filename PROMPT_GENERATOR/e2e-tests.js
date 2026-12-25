@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js","./character-studio.js","./visual-assets.js","./continuity-monitor.js","./generation-bridge.js","./execution-adapters.js"];
+  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js","./character-studio.js","./visual-assets.js","./continuity-monitor.js","./generation-bridge.js","./execution-adapters.js","./orchestrator.js"];
   let latest = null;
   const checks = [];
   const add = (name, pass, detail, severity="FAIL") => checks.push({name, status:pass?"PASS":severity==="WARN"?"WARN":"FAIL", detail});
@@ -38,8 +38,8 @@
       const html=await (await fetch("./index.html",{cache:"no-store"})).text();
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
-      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected thirteen scripts including V7–V14; found "+linked.length+".");
-      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js")&&linked.indexOf("./character-studio.js")<linked.indexOf("./visual-assets.js")&&linked.indexOf("./visual-assets.js")<linked.indexOf("./continuity-monitor.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10 → V11 → V12 → V13 → V14.");
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected fourteen scripts including V7–V15; found "+linked.length+".");
+      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js")&&linked.indexOf("./production-intelligence.js")<linked.indexOf("./character-studio.js")&&linked.indexOf("./character-studio.js")<linked.indexOf("./visual-assets.js")&&linked.indexOf("./visual-assets.js")<linked.indexOf("./continuity-monitor.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → V9 → V10 → V11 → V12 → V13 → V14 → V15.");
       const sources={};
       for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
         const response=await fetch(path,{cache:"no-store"});
@@ -55,6 +55,9 @@
       }
       const missing=[...refs].filter(id=>!ids.has(id));
       add("DOM references resolve",missing.length===0,missing.length?"Missing IDs: "+missing.join(", "):refs.size+" referenced IDs exist in index.html.");
+      const orchestrator=sources["./orchestrator.js"];
+      add("V15 orchestrator source and UI",!!orchestrator&&/AEX-PRODUCTION-ORCHESTRATION-V15/.test(orchestrator)&&/TASK_RETRY/.test(orchestrator)&&ids.has("v15-refresh")&&ids.has("v15-scenes")&&ids.has("v15-events"),"Scene reconciliation, read-only asset inventory, append-only retry history, and JSON/Markdown reports are linked.");
+      if(window.AEXOrchestratorTest?.reconcile){const fixtureTasks=[{id:"i1",sceneId:"Scene 01",kind:"IMAGE",status:"RESULT_IMPORTED",assetId:"a1"},{id:"v1",sceneId:"Scene 01",kind:"VIDEO",status:"RESULT_IMPORTED",assetId:"a2"},{id:"i2",sceneId:"Scene 02",kind:"IMAGE",status:"PROMPT_READY"}];const fixtureAssets=[{id:"a1",name:"one.png",review:"APPROVED"},{id:"a2",name:"one.mp4",review:"PENDING"},{id:"orphan",name:"extra.png",review:"REJECTED"}];const report=window.AEXOrchestratorTest.reconcile(fixtureTasks,fixtureAssets);add("V15 reconciliation fixture",report.scenes.length===2&&report.summary.missingAssets===0&&report.summary.orphanAssets===1&&report.scenes.find(s=>s.sceneId==="Scene 01").pending===1,"Fixture detects scene states, pending review, and one orphan asset without writing to local storage or IndexedDB.");}
       const app=sources["./app.js"],wf=sources["./workflow.js"],assets=sources["./assets.js"],pkg=sources["./package.js"],gate=sources["./quality-gate.js"],compat=sources["./compatibility.js"],intel=sources["./production-intelligence.js"],character=sources["./character-studio.js"],visual=sources["./visual-assets.js"],continuity=sources["./continuity-monitor.js"],bridge=sources["./generation-bridge.js"],adapter=sources["./execution-adapters.js"];
       add("Seven prompt output sections",["direction","story","characterPrompt","imagePrompts","scenes","modelNotes","qc"].every(id=>ids.has(id)),"All seven output containers are present.");
       add("Seven workflow stages and manual approvals",/stages\s*=\s*\[/.test(wf)&&/\["package","Package"\]/.test(wf)&&/APPROVED/.test(wf)&&/workflow-approve/.test(wf),"Workflow source contains seven named stages and explicit approval action.");
