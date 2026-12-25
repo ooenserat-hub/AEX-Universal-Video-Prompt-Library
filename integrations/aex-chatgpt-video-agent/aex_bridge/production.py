@@ -143,6 +143,8 @@ class ProductionWorkspace:
         scenes = data.get("scenes")
         if not isinstance(scenes, list):
             raise InvalidProjectData("Project scenes must be a list.")
+        if len(scenes) > MAX_PROJECT_SCENES:
+            raise InvalidProjectData(f"Project cannot contain more than {MAX_PROJECT_SCENES} scenes.")
         scene_numbers = set()
         for scene in scenes:
             if not isinstance(scene, dict):
