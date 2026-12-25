@@ -18,6 +18,7 @@ class FakeComfyHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         payload = json.loads(self.rfile.read(length))
         self.server.workflow = payload["prompt"]
+        self.server.media_kind = payload["prompt"].get("99", {}).get("inputs", {}).get("kind", "image")
         body = json.dumps({"prompt_id": "f1a7e000-0000-4000-8000-000000000001"}).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
@@ -26,8 +27,10 @@ class FakeComfyHandler(BaseHTTPRequestHandler):
         if self.path == "/redirect":
             self.send_response(302); self.send_header("Location", "http://example.com/"); self.end_headers()
         elif self.path == "/history/f1a7e000-0000-4000-8000-000000000001":
-            body = json.dumps({"f1a7e000-0000-4000-8000-000000000001": {"outputs": {"9": {"images": [
-                {"filename": "result.png", "subfolder": "", "type": "output"}
+            kind = self.server.media_kind
+            key, suffix = {"image": ("images", "png"), "video": ("videos", "mp4"), "audio": ("audio", "wav")}[kind]
+            body = json.dumps({"f1a7e000-0000-4000-8000-000000000001": {"outputs": {"9": {key: [
+                {"filename": "result." + suffix, "subfolder": "", "type": "output"}
             ]}}}}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
@@ -99,6 +102,31 @@ class GenerationTests(unittest.TestCase):
         finally:
             server.shutdown(); thread.join(timeout=5); server.server_close()
 
+
+    def test_local_comfyui_generates_video_and_audio_files(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), FakeComfyHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp); workflow_dir = root / "workflows"; workflow_dir.mkdir()
+                for kind in ("video", "audio"):
+                    (workflow_dir / (kind + ".json")).write_text(json.dumps({
+                        "schema": "AEX-COMFYUI-WORKFLOW-V1", "media_kind": kind,
+                        "workflow": {"6": {"inputs": {"text": "old"}}, "99": {"inputs": {"kind": kind}}},
+                        "bindings": {"positive_prompt": {"node_id": "6", "input": "text"}}
+                    }))
+                workspace = FakeWorkspace(root)
+                with patch.dict(os.environ, {"AEX_WORKFLOW_DIR": str(workflow_dir),
+                    "AEX_COMFYUI_URL": f"http://127.0.0.1:{server.server_port}"}):
+                    engine = LocalMediaGenerationEngine(workspace)
+                    video = engine.generate_scene_asset("a" * 32, 1, "video", "video", timeout_seconds=10)
+                    audio = engine.generate_scene_asset("a" * 32, 1, "audio", "audio", timeout_seconds=10)
+                self.assertEqual(Path(video["assets"][0]["path"]).suffix, ".mp4")
+                self.assertEqual(Path(audio["assets"][0]["path"]).suffix, ".wav")
+                self.assertEqual([x[0] for x in workspace.registered], ["video", "audio"])
+        finally:
+            server.shutdown(); thread.join(timeout=5); server.server_close()
+
     def test_comfyui_redirects_are_rejected(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), FakeComfyHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
@@ -139,6 +167,28 @@ class RenderingTests(unittest.TestCase):
             with patch("aex_bridge.rendering.shutil.which", return_value=None):
                 with self.assertRaises(RenderingError):
                     FFmpegRenderer(FakeWorkspace(tmp)).render_project("a" * 32)
+
+
+    def test_render_muxes_audio_when_every_scene_has_audio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "clip.mp4").write_bytes(b"video")
+            (root / "voice.wav").write_bytes(b"audio")
+            workspace = FakeWorkspace(root)
+            workspace.project["scenes"][0]["assets"] = [
+                {"type": "video", "path": "clip.mp4"}, {"type": "audio", "path": "voice.wav"}
+            ]
+            calls = []
+            def fake_run(command, **kwargs):
+                calls.append(command)
+                Path(command[-1]).write_bytes(b"render-fixture")
+                return type("Result", (), {"returncode": 0, "stderr": ""})()
+            with patch("aex_bridge.rendering.shutil.which", return_value="/usr/bin/ffmpeg"), \
+                 patch("aex_bridge.rendering.subprocess.run", side_effect=fake_run):
+                result = FFmpegRenderer(workspace).render_project("a" * 32)
+            self.assertEqual(result["audio_status"], "INCLUDED")
+            self.assertEqual(len(calls), 3)
+            self.assertTrue((root / result["output"]).is_file())
 
     def test_render_writes_mp4_without_shell_execution(self):
         with tempfile.TemporaryDirectory() as tmp:

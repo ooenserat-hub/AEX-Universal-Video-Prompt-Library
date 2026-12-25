@@ -235,6 +235,9 @@ class LocalMediaGenerationEngine:
             raise GenerationError(f"ComfyUI completed but returned no {media_kind} outputs.")
         target = self.root / project_id / "assets" / f"scene-{scene_number:04d}"
         target.mkdir(parents=True, exist_ok=True)
+        target = target.resolve()
+        if not target.is_relative_to(self.root):
+            raise GenerationError("Scene asset directory resolves outside the workspace.")
         created = []
         for index, item in enumerate(output_items, start=1):
             original = item.get("filename", "")
@@ -245,10 +248,14 @@ class LocalMediaGenerationEngine:
             destination = target / filename
             size = client.download_output(item, destination)
             relative = destination.relative_to(self.root).as_posix()
-            self.workspace.register_generated_scene_asset(
-                project_id, scene_number, media_kind, relative,
-                f"Generated locally by ComfyUI workflow {workflow_name}; prompt_id={prompt_id}",
-            )
+            try:
+                self.workspace.register_generated_scene_asset(
+                    project_id, scene_number, media_kind, relative,
+                    f"Generated locally by ComfyUI workflow {workflow_name}; prompt_id={prompt_id}",
+                )
+            except Exception:
+                destination.unlink(missing_ok=True)
+                raise
             created.append({"path": relative, "bytes": size, "media_kind": media_kind})
         if not created:
             raise GenerationError(f"ComfyUI outputs did not contain an allowed {media_kind} file type.")
