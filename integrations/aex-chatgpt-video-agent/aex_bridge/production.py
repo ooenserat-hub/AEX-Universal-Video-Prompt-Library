@@ -112,8 +112,8 @@ class ProductionWorkspace:
             raise ProjectNotFound(f"Project not found: {project_id}")
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise InvalidProjectData("Project record is not valid UTF-8 JSON.") from exc
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as exc:
+            raise InvalidProjectData("Project record is not valid UTF-8 JSON or exceeds the parser nesting limit.") from exc
         except OSError as exc:
             raise InvalidProjectData("Project record could not be read safely.") from exc
 
@@ -145,14 +145,21 @@ class ProductionWorkspace:
             if not isinstance(scene.get("status"), str) or scene["status"] not in SCENE_STATUSES:
                 raise InvalidProjectData("Scene record has an unsupported status.")
 
-        if data["status"] == "approved_for_generation" and not approval["generation"]:
-            raise InvalidProjectData("Approved project is missing its generation approval.")
+        if approval["generation"] != (data["status"] == "approved_for_generation"):
+            raise InvalidProjectData("Generation approval flag and project status are inconsistent.")
         if not approval["generation"] and any(
                 scene["status"] == "approved_for_generation" for scene in scenes):
             raise InvalidProjectData("Scene approval exists without project generation approval.")
-        if data["status"] == "awaiting_approval" and any(
-                scene["status"] != "awaiting_approval" for scene in scenes):
+        if data["status"] == "awaiting_approval" and (
+                not scenes or any(scene["status"] != "awaiting_approval" for scene in scenes)):
             raise InvalidProjectData("Awaiting-approval project has inconsistent scene states.")
+        if data["status"] == "approved_for_generation" and (
+                not scenes or any(scene["status"] in {"planned", "prompts_ready", "awaiting_approval"}
+                                   for scene in scenes)):
+            raise InvalidProjectData("Approved project contains a scene that has not passed the approval gate.")
+        if data["status"] != "awaiting_approval" and any(
+                scene["status"] == "awaiting_approval" for scene in scenes):
+            raise InvalidProjectData("Scene approval state exists outside the project approval gate.")
         try:
             validate_project_record(data)
         except ValueError as exc:
@@ -406,6 +413,10 @@ class ProductionWorkspace:
     def record_scene_status(self, project_id: str, scene_number: int, status: str, note: str | None = None) -> dict[str, Any]:
         if not isinstance(status, str) or status not in SCENE_STATUSES:
             raise InvalidProjectData(f"Unsupported scene status: {status}")
+        if status in {"awaiting_approval", "approved_for_generation"}:
+            raise InvalidProjectData(
+                "Use the project-level approval workflow to set approval-gate scene states."
+            )
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
         if status in {"generated", "ready_for_edit", "editing", "edited", "qc_passed"} and not scene.get("assets"):
@@ -455,8 +466,9 @@ class ProductionWorkspace:
     @_workspace_locked
     def set_edit_plan(self, project_id: str, sequence: list[int], music_direction: str | None = None,
                       transition_style: str | None = None, notes: str | None = None) -> dict[str, Any]:
-        if not isinstance(sequence, list) or any(isinstance(n, bool) or not isinstance(n, int) for n in sequence):
-            raise InvalidProjectData("sequence must be a list of scene numbers.")
+        if (not isinstance(sequence, list) or len(sequence) > 10000
+                or any(isinstance(n, bool) or not isinstance(n, int) for n in sequence)):
+            raise InvalidProjectData("sequence must contain at most 10000 integer scene numbers.")
         project = self._read(project_id)
         known = {s["scene_number"] for s in project["scenes"]}
         if len(sequence) != len(set(sequence)) or set(sequence) - known:
