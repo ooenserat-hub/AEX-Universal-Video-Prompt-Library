@@ -57,7 +57,7 @@
   function saveEditor() {
     const stage=state.stages[state.current];
     const next=$("workflow-output").value;
-    if(stage.content!==next) { stage.history.push({at:new Date().toISOString(),content:stage.content});stage.history=stage.history.slice(-20);stage.content=next;dirty=true; }
+    if(stage.content!==next) { stage.content=next;dirty=true; }
     state.projectName=$("projectName").value.trim().slice(0,120)||"AEX Video Project";
   }
   function setStatus(status, note) {
@@ -103,7 +103,7 @@
   $("projectName").addEventListener("change",()=>{saveEditor();persist();});
   $("workflow-next").addEventListener("click",next);
   $("workflow-approve").addEventListener("click",()=>setStatus("APPROVED","Manual approval recorded."));
-  $("workflow-revise").addEventListener("click",()=>setStatus("IN_PROGRESS","Revision requested; previous content retained in history."));
+  $("workflow-revise").addEventListener("click",()=>{ saveEditor(); const stage=state.stages[state.current]; stage.history.push({at:new Date().toISOString(),content:stage.content}); stage.history=stage.history.slice(-20); setStatus("IN_PROGRESS","Revision requested; a revision checkpoint was saved in history."); });
   $("workflow-reject").addEventListener("click",()=>setStatus("REJECTED","Rejected; progression is blocked until revised and re-approved."));
   $("workflow-status").addEventListener("click",report);
   $("workflow-from-package").addEventListener("click",fromPackage);
