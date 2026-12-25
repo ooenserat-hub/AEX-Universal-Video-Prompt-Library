@@ -25,6 +25,26 @@ class DeepProjectValidationTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.get_project(self.project_id)
 
+    def test_rejects_invalid_top_level_project_metadata(self):
+        mutations = (
+            lambda data: data.pop("title"),
+            lambda data: data.update(format="unknown_format"),
+            lambda data: data.update(language=""),
+            lambda data: data.update(target_platform="x" * 81),
+            lambda data: data.update(target_duration_seconds=True),
+            lambda data: data.update(target_duration_seconds=3601),
+            lambda data: data["policy"].update(aex_source_access="READ_WRITE"),
+            lambda data: data["policy"].update(generation_execution="CONNECTED"),
+            lambda data: data["policy"].update(publishing="ALLOWED"),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                self.corrupt_and_assert_rejected(mutate)
+                self.workspace = ProductionWorkspace(self.workspace.root)
+                self.project = self.workspace.create_project("Fresh validation fixture")
+                self.project_id = self.project["project_id"]
+                self.path = self.workspace.root / f"{self.project_id}.json"
+
     def test_rejects_wrong_brief_shape(self):
         self.corrupt_and_assert_rejected(lambda data: data.update(brief=[]))
 
