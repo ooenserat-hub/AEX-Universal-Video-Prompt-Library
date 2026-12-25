@@ -92,8 +92,39 @@
         </div>
       </section>
     </section>
-    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
+
+    <section class="workflow panel" aria-label="Production workflow controller">
+      <div class="section-heading"><span>03</span><div><h2>Production workflow controller</h2><p>Manage approvals, revisions, and resumable production state locally.</p></div></div>
+      <div class="workflow-top">
+        <label for="projectName">Project name</label><input id="projectName" value="AEX Video Project" maxlength="120">
+        <div class="workflow-actions">
+          <button type="button" class="secondary" id="workflow-import">Import project JSON</button>
+          <button type="button" class="secondary" id="workflow-export">Save / Download JSON</button>
+          <button type="button" class="secondary" id="workflow-from-package">Create workflow from current prompt package</button>
+          <input type="file" id="workflow-file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="workflow-layout">
+        <nav id="workflow-steps" class="workflow-steps" aria-label="Workflow stages"></nav>
+        <div class="workflow-editor">
+          <div class="workflow-stage-head"><div><p class="eyebrow">CURRENT STAGE</p><h3 id="workflow-stage-title">Brief</h3></div><span id="workflow-stage-status" class="status">NOT_STARTED</span></div>
+          <label for="workflow-output">Stage content / deliverable</label>
+          <textarea id="workflow-output" rows="12" placeholder="Stage deliverable will appear here. Edit it before review."></textarea>
+          <div class="workflow-command-row">
+            <button type="button" class="secondary" id="workflow-next">NEXT</button>
+            <button type="button" class="secondary" id="workflow-approve">APPROVE</button>
+            <button type="button" class="secondary" id="workflow-revise">REVISE</button>
+            <button type="button" class="secondary danger" id="workflow-reject">REJECT</button>
+            <button type="button" class="secondary" id="workflow-status">STATUS</button>
+          </div>
+          <p id="workflow-message" class="workflow-message" role="status">Start with the brief. Approval is always a manual decision.</p>
+          <div id="workflow-status-report" class="workflow-report" hidden></div>
+        </div>
+      </div>
+      <p class="disclaimer">Local workflow controller only. It does not generate images or video, submit jobs to AI models, or upload project data. Use JSON export to back up or move a project between browsers/devices.</p>
+    </section>
+\n    <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
-  <script src="./app.js"></script>
+  <script src="./app.js"></script>\n  <script src="./workflow.js"></script>
 </body>
 </html>
