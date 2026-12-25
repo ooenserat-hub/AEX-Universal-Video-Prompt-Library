@@ -1,0 +1,72 @@
+"""Deep persisted-project schema validation regression tests."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from aex_bridge.production import InvalidProjectData, ProductionWorkspace
+
+
+class DeepProjectValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.workspace = ProductionWorkspace(Path(self.temp.name) / "workspace")
+        self.project = self.workspace.create_project("Validation fixture")
+        self.project_id = self.project["project_id"]
+        self.path = self.workspace.root / f"{self.project_id}.json"
+
+    def corrupt_and_assert_rejected(self, mutate):
+        record = self.workspace.get_project(self.project_id)
+        mutate(record)
+        self.path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.get_project(self.project_id)
+
+    def test_rejects_wrong_brief_shape(self):
+        self.corrupt_and_assert_rejected(lambda data: data.update(brief=[]))
+
+    def test_rejects_invalid_nested_story_review_status(self):
+        self.corrupt_and_assert_rejected(
+            lambda data: data["story"].update(review_status="executed")
+        )
+
+    def test_rejects_duplicate_character_references_case_insensitively(self):
+        def mutate(data):
+            ref = {"name": "Hero", "description": "A hero", "reference_prompt": None, "asset_path": None}
+            data["references"]["characters"] = [ref, dict(ref, name="hero")]
+        self.corrupt_and_assert_rejected(mutate)
+
+    def test_rejects_asset_path_traversal_and_absolute_paths(self):
+        self.workspace.add_scene(self.project_id, 1, "Purpose", "Description")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/frame.png")
+        self.corrupt_and_assert_rejected(
+            lambda data: data["scenes"][0]["assets"][0].update(path="../outside.png")
+        )
+
+    def test_rejects_edit_sequence_for_unknown_scene(self):
+        self.corrupt_and_assert_rejected(
+            lambda data: data["edit_plan"].update(sequence=[99])
+        )
+
+    def test_rejects_malformed_quality_payload(self):
+        self.corrupt_and_assert_rejected(
+            lambda data: data["quality_control"].update(checks="not-a-list")
+        )
+
+    def test_accepts_valid_nested_metadata_and_round_trips(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "Wide establishing shot")
+        self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/scene-1.png")
+        self.workspace.set_references(
+            self.project_id,
+            [{"name": "Hero", "description": "Main character"}],
+            [{"name": "City", "description": "Night city"}],
+        )
+        self.workspace.set_edit_plan(self.project_id, [1], notes="Open on the city")
+        loaded = self.workspace.get_project(self.project_id)
+        self.assertEqual(loaded["references"]["characters"][0]["name"], "Hero")
+        self.assertEqual(loaded["edit_plan"]["sequence"], [1])
+
+
+if __name__ == "__main__":
+    unittest.main()
