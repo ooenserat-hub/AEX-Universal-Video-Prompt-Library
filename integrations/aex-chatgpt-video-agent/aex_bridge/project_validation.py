@@ -120,6 +120,7 @@ def validate_project_record(data: dict[str, Any]) -> None:
             if asset.get("type") not in {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}:
                 raise ValueError("Asset type is unsupported.")
             asset_path = asset.get("path")
+            _text(asset_path, f"scenes[{index}].assets[{asset_index}].path", 500)
             _safe_relative_asset_path(asset_path, f"scenes[{index}].assets[{asset_index}].path")
             _text(asset.get("description", ""), "asset.description", 1000) if asset.get("description") else None
             _text(asset.get("registered_at"), "asset.registered_at", 64)
