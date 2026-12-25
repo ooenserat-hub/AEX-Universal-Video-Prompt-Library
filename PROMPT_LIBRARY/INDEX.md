@@ -1,0 +1,12 @@
+# Prompt Engineering Library Index
+
+- [100 Reusable Video Prompt Starters](100_REUSABLE_VIDEO_PROMPTS.md)
+- [Negative Prompt Toolkit](NEGATIVE_PROMPT_TOOLKIT.md)
+
+## Related libraries
+- [30 Precise Camera Movement Recipes](../CAMERA_MOVEMENTS/30_PRECISE_CAMERA_MOVES.md)
+- [20 Cinematic Lighting Setups](../LIGHTING_AND_COLOR/20_CINEMATIC_LIGHTING_SETUPS.md)
+- [20 Visual Style Recipes](../LIGHTING_AND_COLOR/20_VISUAL_STYLES.md)
+- [Continuity Lock System](../CHARACTER_CONSISTENCY/CONTINUITY_LOCK_SYSTEM.md)
+- [Practical Text-to-Video Example](../EXAMPLES/PRACTICAL_TEXT_TO_VIDEO_EXAMPLE.md)
+- [Practical Image-to-Video Example](../EXAMPLES/PRACTICAL_IMAGE_TO_VIDEO_EXAMPLE.md)
