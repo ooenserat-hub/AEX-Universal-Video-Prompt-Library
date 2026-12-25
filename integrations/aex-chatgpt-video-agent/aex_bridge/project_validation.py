@@ -16,6 +16,8 @@ BRIEF_LIMITS = {
     "creative_direction": 3000,
 }
 STORY_LIMITS = {"outline": 12000, "script": 30000}
+MAX_PROJECT_SCENES = 10000
+
 SETTING_LIMITS = {
     "aspect_ratio": 20, "fps": 20, "resolution": 40,
     "visual_style": 500, "audio_language": 60,
@@ -132,9 +134,10 @@ def validate_project_record(data: dict[str, Any]) -> None:
     for key, limit in SETTING_LIMITS.items():
         _nullable_text(settings.get(key), f"production_settings.{key}", limit)
 
+    scenes = _list(data.get("scenes"), "scenes", MAX_PROJECT_SCENES)
     scene_ids = set()
     asset_ids = set()
-    for index, scene in enumerate(data["scenes"]):
+    for index, scene in enumerate(scenes):
         scene = _object(scene, f"scenes[{index}]")
         scene_id = scene.get("scene_id")
         _text(scene_id, f"scenes[{index}].scene_id", 64)
