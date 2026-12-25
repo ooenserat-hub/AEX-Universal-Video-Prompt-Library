@@ -134,6 +134,14 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.add_scene(self.project_id, 1, "Duplicate", "Another scene", 5)
 
+    def test_directory_only_asset_paths_rejected_before_workspace_writes(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        for path in (".", "./"):
+            with self.subTest(path=path):
+                with self.assertRaises(InvalidProjectData):
+                    self.workspace.register_scene_asset(self.project_id, 1, "image", path)
+        self.assertEqual(self.workspace.get_project(self.project_id)["scenes"][0]["assets"], [])
+
     def test_path_traversal_rejected(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         with self.assertRaises(InvalidProjectData):
