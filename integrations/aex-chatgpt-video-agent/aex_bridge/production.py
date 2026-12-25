@@ -452,15 +452,16 @@ class ProductionWorkspace:
                           checks: list[str], issues: list[str]) -> dict[str, Any]:
         if not isinstance(status, str) or status not in {"not_checked", "passed", "needs_revision", "blocked"}:
             raise InvalidProjectData("Invalid scene quality status.")
-        if (not isinstance(checks, list) or not isinstance(issues, list)
+        if (not isinstance(checks, list) or len(checks) > 50
+                or not isinstance(issues, list) or len(issues) > 50
                 or not all(isinstance(x, str) and x.strip() and len(x) <= 2000
                            for x in checks + issues)):
             raise InvalidProjectData(
-                "Quality checks and issues must be non-empty strings of at most 2000 characters."
+                "Scene quality checks and issues must each contain at most 50 non-empty strings of at most 2000 characters."
             )
         project = self._read(project_id)
         scene = self._find_scene(project, scene_number)
-        scene["quality_control"] = {"status": status, "checks": checks[:50], "issues": issues[:50]}
+        scene["quality_control"] = {"status": status, "checks": checks, "issues": issues}
         scene["updated_at"] = _utc_now()
         project["updated_at"] = _utc_now()
         return self._write(project)
@@ -470,14 +471,15 @@ class ProductionWorkspace:
                             checks: list[str], issues: list[str]) -> dict[str, Any]:
         if not isinstance(status, str) or status not in {"not_started", "passed", "needs_revision", "blocked"}:
             raise InvalidProjectData("Invalid project quality status.")
-        if (not isinstance(checks, list) or not isinstance(issues, list)
+        if (not isinstance(checks, list) or len(checks) > 100
+                or not isinstance(issues, list) or len(issues) > 100
                 or not all(isinstance(x, str) and x.strip() and len(x) <= 2000
                            for x in checks + issues)):
             raise InvalidProjectData(
-                "Quality checks and issues must be non-empty strings of at most 2000 characters."
+                "Project quality checks and issues must each contain at most 100 non-empty strings of at most 2000 characters."
             )
         project = self._read(project_id)
-        project["quality_control"] = {"status": status, "checks": checks[:100], "issues": issues[:100]}
+        project["quality_control"] = {"status": status, "checks": checks, "issues": issues}
         project["updated_at"] = _utc_now()
         return self._write(project)
 
