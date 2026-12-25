@@ -27,6 +27,11 @@ class ProjectStateIntegrityTests(unittest.TestCase):
         with self.assertRaises(InvalidProjectData):
             self.workspace.get_project(self.project_id)
 
+    def test_excessively_nested_json_is_reported_as_invalid_project_data(self):
+        self.path.write_text("[" * 2000 + "0" + "]" * 2000, encoding="utf-8")
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.get_project(self.project_id)
+
     def test_non_object_json_is_rejected(self):
         self.path.write_text(json.dumps(["not", "a", "project"]), encoding="utf-8")
         with self.assertRaises(InvalidProjectData):
