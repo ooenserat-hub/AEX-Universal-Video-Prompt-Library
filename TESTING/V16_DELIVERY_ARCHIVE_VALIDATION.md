@@ -15,6 +15,6 @@
 - SHA-256 and CRC-32 validate integrity, not visual quality, rights, or playback.
 
 ## Verification status
-- Static and E2E source checks are included in the V7 test harness.
-- Full browser E2E and physical Android acceptance remain pending execution in the target browser.
+- V16 source is linked as the 15th application script; JavaScript syntax and DOM-reference checks passed during repository inspection.
+- The E2E harness includes a ZIP verifier fixture with a UTF-8 filename and a per-entry SHA-256 digest; the browser E2E button has not yet been executed.
 - Large archives are subject to browser memory, IndexedDB quota, and classic ZIP32 limits.
