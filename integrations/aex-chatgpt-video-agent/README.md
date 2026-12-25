@@ -11,7 +11,7 @@ This is a separate, local-first Bridge project. It does not modify the upstream 
 
 ## Quick start
 1. Clone AEX at the pinned commit (see `spec/PHASE1_ACCEPTANCE.md`).
-2. Create a Python 3.10+ environment.
+2. Create a Python 3.11+ environment.
 3. Run `python -m unittest discover -s tests -v`.
 4. In your own integration code:
 
