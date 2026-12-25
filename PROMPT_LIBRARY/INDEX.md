@@ -1,6 +1,7 @@
 # Prompt Engineering Library Index
 
 - [AEX Story-to-Scenes Master Prompt](STORY_TO_SCENES_MASTER_PROMPT.md) — transforms a story or idea into a timed scene and shot plan.
+- [AEX Scene Image Prompt Master](SCENE_IMAGE_PROMPTS_MASTER.md) — creates character, location, prop, and scene-keyframe image prompts.
 
 - [100 Reusable Video Prompt Starters](100_REUSABLE_VIDEO_PROMPTS.md)
 - [Negative Prompt Toolkit](NEGATIVE_PROMPT_TOOLKIT.md)
