@@ -41,7 +41,7 @@ class StreamableHTTPWireTests(unittest.TestCase):
                     names = {tool.name for tool in tools.tools}
                     self.assertIn("aex_source_info", names)
                     result = await session.call_tool("aex_source_info", {})
-                    self.assertFalse(result.isError)
+                    self.assertFalse(result.is_error)
                     payload = json.loads(result.content[0].text)
                     self.assertEqual(payload["access_mode"], "READ_ONLY")
 
