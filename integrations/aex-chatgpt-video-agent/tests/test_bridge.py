@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from aex_bridge.catalog import SourceCatalog, SourceIntegrityError, SourcePathError, git_blob_sha
-from aex_bridge.production import InvalidProjectData, ProductionWorkspace
+from aex_bridge.production import (MAX_PROJECT_FILE_BYTES, MAX_PROJECT_SCENES,
+                                   InvalidProjectData, ProductionWorkspace)
 
 
 class CatalogTests(unittest.TestCase):
@@ -112,6 +113,32 @@ class ProductionTests(unittest.TestCase):
     def add_prompted_scene(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         self.workspace.save_scene_prompts(self.project_id, 1, "Still prompt", "Motion prompt")
+
+
+    def test_scene_count_limit_rejects_addition_without_writing(self):
+        full_project = {
+            "scenes": [{"scene_number": number} for number in range(1, MAX_PROJECT_SCENES + 1)]
+        }
+        with patch.object(self.workspace, "_read", return_value=full_project), \
+             patch.object(self.workspace, "_write") as write:
+            with self.assertRaisesRegex(InvalidProjectData, "cannot contain more than"):
+                self.workspace.add_scene(
+                    self.project_id, MAX_PROJECT_SCENES + 1, "Purpose", "Description"
+                )
+            write.assert_not_called()
+
+    def test_oversized_project_file_is_rejected_before_json_parsing(self):
+        with patch("aex_bridge.production.MAX_PROJECT_FILE_BYTES", 128):
+            self.path = self.workspace.root / f"{self.project_id}.json"
+            self.path.write_bytes(b" " * 129)
+            with self.assertRaisesRegex(InvalidProjectData, "64 MiB size limit"):
+                self.workspace.get_project(self.project_id)
+
+    def test_oversized_project_write_is_rejected(self):
+        with patch("aex_bridge.production.MAX_PROJECT_FILE_BYTES", 128):
+            project = {"project_id": self.project_id, "payload": "x" * 129}
+            with self.assertRaisesRegex(InvalidProjectData, "64 MiB size limit"):
+                self.workspace._write(project)
 
     def test_create_and_add_scene(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
