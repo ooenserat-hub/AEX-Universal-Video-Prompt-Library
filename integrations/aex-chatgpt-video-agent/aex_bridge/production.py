@@ -318,7 +318,8 @@ class ProductionWorkspace:
             if key not in allowed:
                 raise InvalidProjectData(f"Unsupported brief field: {key}")
             project["brief"][key] = _clean_text(value, key, allowed[key]) if value is not None else None
-        self._invalidate_generation_approval(project)
+        if fields:
+            self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 
@@ -368,7 +369,8 @@ class ProductionWorkspace:
             if key not in allowed:
                 raise InvalidProjectData(f"Unsupported production setting: {key}")
             project["production_settings"][key] = _clean_text(value, key, allowed[key]) if value is not None else None
-        self._invalidate_generation_approval(project)
+        if fields:
+            self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 
