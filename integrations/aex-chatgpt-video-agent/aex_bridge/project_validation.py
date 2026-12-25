@@ -52,7 +52,7 @@ def _safe_relative_asset_path(value: Any, field: str) -> None:
     _text(value, field, 500)
     rel = PurePosixPath(value)
     has_windows_drive = len(value) >= 2 and value[0].isalpha() and value[1] == ":"
-    if rel.is_absolute() or has_windows_drive or ".." in rel.parts or "\\" in value:
+    if not rel.parts or rel.is_absolute() or has_windows_drive or ".." in rel.parts or "\\" in value:
         raise ValueError(f"{field} must be a safe relative POSIX path.")
 
 
