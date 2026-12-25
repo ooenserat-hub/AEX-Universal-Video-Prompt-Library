@@ -51,3 +51,7 @@ Initial library foundation. Prompt examples are reusable starting points, not gu
 - [Character and scene continuity lock](CHARACTER_CONSISTENCY/CONTINUITY_LOCK_SYSTEM.md)
 - [Text-to-video example](EXAMPLES/PRACTICAL_TEXT_TO_VIDEO_EXAMPLE.md)
 - [Image-to-video example](EXAMPLES/PRACTICAL_IMAGE_TO_VIDEO_EXAMPLE.md)
+
+
+## Interactive prompt generator
+Open [AEX Universal Video Prompt Generator](PROMPT_GENERATOR/index.html) to build a local prompt package in your browser. It runs client-side and does not render video or transmit form inputs to a server.
