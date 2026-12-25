@@ -73,3 +73,5 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 - [V8 Browser & Android validation record](TESTING/V8_BROWSER_ANDROID_VALIDATION.md) — distinguishes simulated runtime evidence from pending real-device acceptance.
 
 - **Production Intelligence Engine V9** — generates a continuity bible, immutable visual anchors, scene-by-scene production cards, and a pre-production risk register from the current brief. It is deterministic and local-only; it does not use an AI API or validate rendered media.
+
+- [V9 Production Intelligence validation](TESTING/V9_PRODUCTION_INTELLIGENCE_VALIDATION.md) — runtime evidence, limitations, and Android acceptance checklist.
