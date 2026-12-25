@@ -39,40 +39,97 @@ class StreamableHTTPWireTests(unittest.TestCase):
                     self.assertIsNotNone(initialized)
                     tools = await session.list_tools()
                     names = {tool.name for tool in tools.tools}
-                    self.assertIn("aex_source_info", names)
+                    expected_tools = {
+                        "aex_source_info", "aex_list_prompt_modules",
+                        "aex_get_prompt_module", "aex_get_quality_rules",
+                        "aex_create_production_project", "aex_add_production_scene",
+                        "aex_save_scene_prompts", "aex_get_production_project",
+                        "aex_prepare_production_handoff", "aex_request_generation_approval",
+                        "aex_record_generation_approval", "aex_update_production_brief",
+                        "aex_save_story", "aex_set_references",
+                        "aex_update_production_settings", "aex_register_scene_asset",
+                        "aex_record_scene_status", "aex_set_scene_quality",
+                        "aex_set_project_quality", "aex_set_edit_plan",
+                        "aex_export_production_manifest",
+                    }
+                    self.assertEqual(names, expected_tools)
                     result = await session.call_tool("aex_source_info", {})
                     self.assertFalse(result.is_error)
                     payload = json.loads(result.content[0].text)
                     self.assertEqual(payload["access_mode"], "READ_ONLY")
 
+                    created = await session.call_tool(
+                        "aex_create_production_project", {"title": "Loopback integration fixture"}
+                    )
+                    self.assertFalse(created.is_error)
+                    project = json.loads(created.content[0].text)
+                    project_id = project["project_id"]
+
+                    added = await session.call_tool(
+                        "aex_add_production_scene",
+                        {"project_id": project_id, "scene_number": 1,
+                         "purpose": "Opening", "visual_description": "A sunrise"},
+                    )
+                    self.assertFalse(added.is_error)
+                    saved = await session.call_tool(
+                        "aex_save_scene_prompts",
+                        {"project_id": project_id, "scene_number": 1,
+                         "image_prompt": "Warm sunrise", "video_prompt": "Slow cinematic pan"},
+                    )
+                    self.assertFalse(saved.is_error)
+                    requested = await session.call_tool(
+                        "aex_request_generation_approval", {"project_id": project_id}
+                    )
+                    self.assertFalse(requested.is_error)
+                    approved = await session.call_tool(
+                        "aex_record_generation_approval",
+                        {"project_id": project_id, "approval_phrase": "APPROVE GENERATION"},
+                    )
+                    self.assertFalse(approved.is_error)
+                    changed = await session.call_tool(
+                        "aex_update_production_brief",
+                        {"project_id": project_id, "logline": "A revised premise"},
+                    )
+                    self.assertFalse(changed.is_error)
+                    handoff = await session.call_tool(
+                        "aex_prepare_production_handoff", {"project_id": project_id}
+                    )
+                    self.assertFalse(handoff.is_error)
+                    handoff_payload = json.loads(handoff.content[0].text)
+                    self.assertFalse(handoff_payload["generation_authorized"])
+                    self.assertEqual(
+                        handoff_payload["execution_status"], "NOT_EXECUTED_BY_THIS_BRIDGE"
+                    )
+
         with tempfile.TemporaryDirectory() as workspace:
             with patch.dict(os.environ, {"AEX_WORKSPACE_PATH": workspace}):
                 mcp_server = create_server(StubService())
 
-        app = mcp_server.streamable_http_app(host="127.0.0.1")
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
+            app = mcp_server.streamable_http_app(host="127.0.0.1")
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
 
-        server = uvicorn.Server(
-            uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
-        )
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
-        try:
-            deadline = time.monotonic() + 10
-            while not server.started and thread.is_alive() and time.monotonic() < deadline:
-                time.sleep(0.05)
-            self.assertTrue(server.started, "Uvicorn did not start on the loopback port")
-            asyncio.run(exercise(f"http://127.0.0.1:{port}/mcp"))
-        finally:
-            server.should_exit = True
-            thread.join(timeout=10)
-            self.assertFalse(thread.is_alive(), "Uvicorn listener did not shut down")
+            server = uvicorn.Server(
+                uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
+            )
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                deadline = time.monotonic() + 10
+                while not server.started and thread.is_alive() and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue(server.started, "Uvicorn did not start on the loopback port")
+                asyncio.run(exercise(f"http://127.0.0.1:{port}/mcp"))
+            finally:
+                server.should_exit = True
+                thread.join(timeout=10)
+                self.assertFalse(thread.is_alive(), "Uvicorn listener did not shut down")
 
-        # A clean shutdown must release the TCP port, not merely stop the thread.
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as released:
-            released.bind(("127.0.0.1", port))
+            # A clean shutdown must release the TCP port, not merely stop the thread.
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as released:
+                released.bind(("127.0.0.1", port))
+
 
 
 if __name__ == "__main__":
