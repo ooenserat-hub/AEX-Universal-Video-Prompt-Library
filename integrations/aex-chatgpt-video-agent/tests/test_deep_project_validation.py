@@ -49,7 +49,7 @@ class DeepProjectValidationTests(unittest.TestCase):
     def test_rejects_scene_assets_without_a_required_path(self):
         self.workspace.add_scene(self.project_id, 1, "Purpose", "Description")
         self.workspace.register_scene_asset(self.project_id, 1, "image", "assets/frame.png")
-        for invalid_path in (None, ""):
+        for invalid_path in (None, "", ".", "./"):
             with self.subTest(path=invalid_path):
                 self.corrupt_and_assert_rejected(
                     lambda data: data["scenes"][0]["assets"][0].update(path=invalid_path)
