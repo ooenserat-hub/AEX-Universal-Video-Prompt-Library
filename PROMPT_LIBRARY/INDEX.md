@@ -5,6 +5,7 @@
 - [AEX Scene Video Prompt Master](SCENE_VIDEO_PROMPTS_MASTER.md) — creates one temporally precise video prompt per shot.
 - [AEX Character Reference Prompt Master](CHARACTER_REFERENCE_PROMPTS_MASTER.md) — builds canonical character bibles and consistent reference-view prompts.
 - [AEX Location & Environment Prompt Master](LOCATION_ENVIRONMENT_PROMPTS_MASTER.md) — builds location bibles, spatial anchors, and consistent environment-reference prompts.
+- [AEX Dialogue & Voice Prompt Master](DIALOGUE_VOICE_PROMPTS_MASTER.md) — creates script-faithful dialogue sheets, speaker voice bibles, narration, and speech prompts.
 
 - [100 Reusable Video Prompt Starters](100_REUSABLE_VIDEO_PROMPTS.md)
 - [Negative Prompt Toolkit](NEGATIVE_PROMPT_TOOLKIT.md)
