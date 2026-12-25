@@ -7,6 +7,7 @@
 - [AEX Location & Environment Prompt Master](LOCATION_ENVIRONMENT_PROMPTS_MASTER.md) — builds location bibles, spatial anchors, and consistent environment-reference prompts.
 - [AEX Dialogue & Voice Prompt Master](DIALOGUE_VOICE_PROMPTS_MASTER.md) — creates script-faithful dialogue sheets, speaker voice bibles, narration, and speech prompts.
 - [AEX Sound Design Prompt Master](SOUND_DESIGN_PROMPTS_MASTER.md) — designs ambience, Foley, sound effects, original music direction, and audio mix handoff.
+- [AEX Video Editing Prompt Master](VIDEO_EDITING_PROMPTS_MASTER.md) — builds edit strategies, timelines/EDLs, transitions, audio sync maps, finishing briefs, and QC plans.
 
 - [100 Reusable Video Prompt Starters](100_REUSABLE_VIDEO_PROMPTS.md)
 - [Negative Prompt Toolkit](NEGATIVE_PROMPT_TOOLKIT.md)
