@@ -80,3 +80,5 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 - [V10 Character Studio validation](TESTING/V10_CHARACTER_STUDIO_VALIDATION.md) — implementation scope, test evidence, and acceptance limitations.
 
 - [V10 Character Studio validation](TESTING/V10_CHARACTER_STUDIO_VALIDATION.md) — test evidence, limitations, and Android acceptance checklist.
+
+- [V11 Visual Reference Asset validation](TESTING/V11_VISUAL_REFERENCE_ASSET_VALIDATION.md) — implementation evidence, test scope, and limitations.
