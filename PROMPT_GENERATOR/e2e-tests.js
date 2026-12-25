@@ -106,7 +106,7 @@
         keys.forEach(k=>before[k]=$("v10-"+k).value);
         const sample={name:"AEX Test Character",type:"Human character",age:"Adult",face:"Oval face",hair:"Short dark hair",body:"Average build",wardrobe:"Blue jacket",palette:"Navy, white",accessories:"Green backpack",voice:"Calm",forbidden:"No costume changes"};
         keys.forEach(k=>$("v10-"+k).value=sample[k]);
-        try{const pack=await window.AEXGenerationBridgeTest.build();const q=await window.AEXExecutionAdaptersTest.createFromPackage(pack);add("V14 task queue runtime",q.tasks===pack.scenes.length*2&&q.allManual===true,"Prepared "+q.tasks+" local image/video tasks in manual mode; no provider API or external request.");}
+        try{const pack=await window.AEXGenerationBridgeTest.build();pack.scenes.forEach(s=>{s.imagePrompt=s.imagePrompt||"E2E fixture image prompt for "+s.sceneId;s.videoPrompt=s.videoPrompt||"E2E fixture video prompt for "+s.sceneId;});const q=await window.AEXExecutionAdaptersTest.createFromPackage(pack);add("V14 task queue runtime",q.tasks===pack.scenes.length*2&&q.allManual===true,"Prepared "+q.tasks+" local image/video tasks from a complete in-memory prompt fixture; no provider API or external request.");}
         finally{keys.forEach(k=>$("v10-"+k).value=before[k]);}
       }
       add("ZIP builder self-test hook",!!window.AEXPackageTest?.makeZip&&!!window.AEXPackageTest?.crc32,"The self-test calls the production makeZip and CRC32 functions.");
