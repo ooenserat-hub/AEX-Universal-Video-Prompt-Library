@@ -74,7 +74,7 @@
     {
       "path": "PROMPT_LIBRARY/VIDEO_EDITING_PROMPTS_MASTER.md",
       "role": "video_editing",
-      "git_blob_sha": "7808ff015dfe826e70cc0cc0eeb63d1d6e01ef5"
+      "git_blob_sha": "7808ff015dfe826e70cc0edc0eeb63d1d6e01ef5"
     },
     {
       "path": "PROMPT_LIBRARY/MODEL_SPECIFIC_PROMPTS_MASTER.md",
@@ -89,32 +89,27 @@
     {
       "path": "PROMPT_GENERATOR/generation-bridge.js",
       "role": "legacy_generation_bridge_reference",
-      "git_blob_sha": null,
-      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+      "git_blob_sha": "2b89dacb51ecce092ae21861c8d61aed09c2ecfb"
     },
     {
       "path": "PROMPT_GENERATOR/execution-adapters.js",
       "role": "legacy_execution_adapters_reference",
-      "git_blob_sha": null,
-      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+      "git_blob_sha": "faef1282dcd5371025a72cb38a4de2215cefc40e"
     },
     {
       "path": "PROMPT_GENERATOR/orchestrator.js",
       "role": "legacy_orchestrator_reference",
-      "git_blob_sha": null,
-      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+      "git_blob_sha": "b52a57102fe422528811c5b7bb4ea0fae51715b3"
     },
     {
       "path": "PROMPT_GENERATOR/archive-manager.js",
       "role": "legacy_archive_reference",
-      "git_blob_sha": null,
-      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+      "git_blob_sha": "32909cecf09bc76267a6644cc74ac187475d8ae3"
     },
     {
       "path": "PROMPT_GENERATOR/workspace-v19.js",
       "role": "v19_workspace_reference",
-      "git_blob_sha": null,
-      "sha_status": "PIN_AFTER_LOCAL_CLONE"
+      "git_blob_sha": "d633a236fe48215295a7c6e51827b3f2ca5f5848"
     },
     {
       "path": "PROMPT_GENERATOR/workspace-viewer-v20.js",
@@ -125,6 +120,6 @@
   "notes": [
     "The original AEX repository is an upstream source and is never modified by this package.",
     "The listed JavaScript modules are read as integration references only; they are not executed by this Python catalog.",
-    "Files without a known blob SHA must be pinned after the user's local checkout is verified."
+    "Every manifest file has a Git blob SHA verified against the pinned source_commit."
   ]
 }
