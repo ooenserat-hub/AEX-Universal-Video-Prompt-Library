@@ -1,0 +1,17 @@
+# Category Index
+
+1. [Cinematic Realistic](CINEMATIC_REALISTIC.md)
+2. [Storytelling](STORYTELLING.md)
+3. [Mystery / Thriller](MYSTERY_THRILLER.md)
+4. [Horror / Suspense](HORROR_SUSPENSE.md)
+5. [Comedy](COMEDY.md)
+6. [Animation](ANIMATION.md)
+7. [Children's Content](CHILDREN_CONTENT.md)
+8. [Documentary](DOCUMENTARY.md)
+9. [Product Advertising](PRODUCT_ADVERTISING.md)
+10. [Educational](EDUCATIONAL.md)
+11. [Social Media Shorts](SOCIAL_MEDIA_SHORTS.md)
+12. [Travel / Adventure](TRAVEL_ADVENTURE.md)
+13. [Nature / Wildlife](NATURE_WILDLIFE.md)
+14. [Science Fiction / Fantasy](SCI_FI_FANTASY.md)
+15. [Music Visualizer / Performance](MUSIC_VISUALIZER.md)
