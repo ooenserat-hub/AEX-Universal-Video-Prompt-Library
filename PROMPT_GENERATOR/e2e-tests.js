@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js"];
+  const scriptPaths = ["./app.js","./workflow.js","./assets.js","./package.js","./quality-gate.js","./e2e-tests.js","./compatibility.js","./production-intelligence.js"];
   let latest = null;
   const checks = [];
   const add = (name, pass, detail, severity="FAIL") => checks.push({name, status:pass?"PASS":severity==="WARN"?"WARN":"FAIL", detail});
@@ -38,8 +38,8 @@
       const html=await (await fetch("./index.html",{cache:"no-store"})).text();
       const ids=new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]));
       const linked=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map(m=>m[1]);
-      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected seven scripts including V7 and V8 diagnostics; found "+linked.length+".");
-      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility.");
+      add("Required application scripts linked",scriptPaths.every(p=>linked.includes(p)), "Expected eight scripts including V7–V9; found "+linked.length+".");
+      add("Script execution order",linked.indexOf("./app.js")<linked.indexOf("./workflow.js")&&linked.indexOf("./workflow.js")<linked.indexOf("./assets.js")&&linked.indexOf("./assets.js")<linked.indexOf("./package.js")&&linked.indexOf("./package.js")<linked.indexOf("./quality-gate.js")&&linked.indexOf("./quality-gate.js")<linked.indexOf("./e2e-tests.js")&&linked.indexOf("./e2e-tests.js")<linked.indexOf("./compatibility.js")&&linked.indexOf("./compatibility.js")<linked.indexOf("./production-intelligence.js"),"Generator → workflow → assets → package → quality gate → E2E → compatibility → production intelligence.");
       const sources={};
       for(const path of scriptPaths.filter(p=>p!=="./e2e-tests.js")){
         const response=await fetch(path,{cache:"no-store"});
