@@ -50,3 +50,7 @@
 
 /* V18 Recovery Vault Manager */
 .v18-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.v18-list,.v18-details{display:grid;gap:10px;margin:14px 0}.v18-record{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px}.v18-record p{margin:5px 0 0;color:var(--muted,#666);font-size:.9rem;overflow-wrap:anywhere}.v18-subheading{margin-top:20px}.v18-detail{display:flex;justify-content:space-between;gap:14px;padding:9px 12px;border:1px solid var(--border,#ddd);border-radius:8px}.v18-detail span{text-align:right;overflow-wrap:anywhere}
+
+
+/* V19 isolated workspace staging */
+.v19-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.v19-list,.v19-report{display:grid;gap:10px;margin:14px 0}.v19-record,.v19-detail{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 12px;border:1px solid var(--border,#ddd);border-radius:9px}.v19-record p{margin:4px 0 0;color:var(--muted,#666);font-size:.9rem;overflow-wrap:anywhere}.v19-detail span{text-align:right;overflow-wrap:anywhere}.v19-subheading{margin-top:20px}@media(max-width:600px){.v19-toolbar{flex-direction:column}.v19-toolbar button{width:100%}.v19-record,.v19-detail{align-items:flex-start;flex-direction:column}.v19-detail span{text-align:left}}
