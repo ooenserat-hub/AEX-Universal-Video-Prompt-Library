@@ -94,6 +94,27 @@ class ProductionTests(unittest.TestCase):
                 self.project_id, 1, "image", "assets\\\\outside.png"
             )
 
+    def test_scene_quality_rejects_overlong_text_without_corrupting_project(self):
+        self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.set_scene_quality(
+                self.project_id, 1, "passed", ["x" * 2001], []
+            )
+        self.assertEqual(
+            self.workspace.get_project(self.project_id)["scenes"][0]["quality_control"]["status"],
+            "not_checked",
+        )
+
+    def test_project_quality_rejects_overlong_text_without_corrupting_project(self):
+        with self.assertRaises(InvalidProjectData):
+            self.workspace.set_project_quality(
+                self.project_id, "passed", [], ["x" * 2001]
+            )
+        self.assertEqual(
+            self.workspace.get_project(self.project_id)["quality_control"]["status"],
+            "not_started",
+        )
+
     def test_approval_requires_prompts_and_exact_phrase(self):
         self.workspace.add_scene(self.project_id, 1, "Opening", "A sunrise", 5)
         with self.assertRaises(InvalidProjectData):
