@@ -22,6 +22,8 @@
 
 ## Verification status
 - Implementation and repository updates are committed in GitHub.
-- This record documents the intended automated coverage; a live browser/Android execution of the updated E2E suite has not been performed in this change.
+- Static validation completed: all 14 linked application scripts were fetched and parsed successfully; all 104 discovered DOM references resolve to IDs in index.html.
+- Reconciliation fixture executed directly: two scenes were classified correctly, one unlinked generated output was detected, a Character Reference was not misclassified as an orphan, pending review remained IN PROGRESS, and an image/video pair with both assets APPROVED reached the expected sign-off-ready state.
+- The full browser E2E button was not executed in this change; physical Android browser acceptance has not been performed.
 - Real provider handoff, media generation, imported-file review, and physical Android browser acceptance remain manual acceptance items.
 - The V6 Quality Gate remains authoritative for package eligibility.
