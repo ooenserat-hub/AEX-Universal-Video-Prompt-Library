@@ -186,10 +186,24 @@
       <div id="compat-results" class="gate-results" aria-live="polite"><p class="empty-state">No browser compatibility assessment has been run.</p></div>
       <p class="disclaimer">A passing report confirms browser API availability in the current browsing context. It does not certify every Android device, browser version, large-file quota, or visual rendering condition.</p>
     </section>
+    
+    <section class="intelligence panel" aria-label="Production intelligence engine">
+      <div class="section-heading"><span>09</span><div><h2>Production intelligence engine</h2><p>Convert the generated brief into a continuity bible, scene cards, visual anchors, and a pre-production risk review.</p></div></div>
+      <div class="intelligence-actions">
+        <button type="button" class="primary" id="intelligence-run">Build production intelligence</button>
+        <button type="button" class="secondary" id="intelligence-md" disabled>Download production plan</button>
+        <button type="button" class="secondary" id="intelligence-json" disabled>Download JSON</button>
+      </div>
+      <div class="gate-status-row"><span id="intelligence-status" class="status">NOT BUILT</span><span id="intelligence-time" class="gate-timestamp">Generate a prompt package first</span></div>
+      <div id="intelligence-summary" class="gate-summary">This local rules-based engine does not call an AI service. It structures your brief and flags missing production decisions; it does not claim to understand or validate generated media.</div>
+      <div id="intelligence-results" class="intelligence-results" aria-live="polite"></div>
+      <p class="disclaimer">The plan is a structured production aid. Human review is required for story logic, character design, factual accuracy, safety, and final visual continuity.</p>
+    </section>
     <footer><span>AEX Universal Video Prompt Library</span><span>Model-agnostic · Local-first · Versioned</span></footer>
   </main>
   <script src="./app.js"></script>\n  <script src="./workflow.js"></script>\n  <script src="./assets.js"></script>\n  <script src="./package.js"></script>\n  <script src="./quality-gate.js"></script>
   <script src="./e2e-tests.js"></script>
   <script src="./compatibility.js"></script>
+  <script src="./production-intelligence.js"></script>
 </body>
 </html>
