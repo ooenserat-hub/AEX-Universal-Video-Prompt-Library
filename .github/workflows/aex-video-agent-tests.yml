@@ -1,0 +1,27 @@
+name: AEX Video Agent Tests
+
+on:
+  pull_request:
+    paths:
+      - "integrations/aex-chatgpt-video-agent/**"
+      - ".github/workflows/aex-video-agent-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "integrations/aex-chatgpt-video-agent/**"
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/aex-chatgpt-video-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python -m compileall -q aex_bridge
+      - name: Run offline unit tests
+        run: PYTHONPATH=. python -m unittest discover -s tests -v

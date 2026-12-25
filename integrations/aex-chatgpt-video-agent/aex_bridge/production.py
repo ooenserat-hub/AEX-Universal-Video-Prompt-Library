@@ -1,0 +1,377 @@
+"""Local production workspace and orchestration primitives.
+
+This module manages project metadata and prompt handoffs only. It does not
+generate media, invoke providers, execute commands, publish, or modify AEX.
+"""
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+PROJECT_SCHEMA = "AEX-PRODUCTION-PROJECT-V1"
+PROJECT_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+SCENE_STATUSES = {"planned", "prompts_ready", "awaiting_approval", "approved_for_generation", "generated", "ready_for_edit", "editing", "edited", "qc_passed", "needs_revision", "blocked"}
+PROJECT_STATUSES = {"draft", "in_production", "awaiting_approval", "approved_for_generation"}
+
+class ProductionError(RuntimeError):
+    """Base production workspace error."""
+
+class ProjectNotFound(ProductionError):
+    pass
+
+class InvalidProjectData(ProductionError):
+    pass
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+def _clean_text(value: str, field: str, max_length: int = 12000) -> str:
+    if not isinstance(value, str):
+        raise InvalidProjectData(f"{field} must be text.")
+    value = value.strip()
+    if not value:
+        raise InvalidProjectData(f"{field} cannot be empty.")
+    if len(value) > max_length:
+        raise InvalidProjectData(f"{field} exceeds {max_length} characters.")
+    return value
+
+class ProductionWorkspace:
+    """Stores JSON project records under one fixed local workspace directory."""
+
+    def __init__(self, workspace_root: str | Path):
+        self.root = Path(workspace_root).expanduser().resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def _project_path(self, project_id: str) -> Path:
+        if not isinstance(project_id, str) or not PROJECT_ID_RE.fullmatch(project_id):
+            raise InvalidProjectData("Invalid project_id.")
+        path = (self.root / f"{project_id}.json").resolve()
+        if not path.is_relative_to(self.root):
+            raise InvalidProjectData("Project path escapes workspace.")
+        return path
+
+    def _read(self, project_id: str) -> dict[str, Any]:
+        path = self._project_path(project_id)
+        if not path.is_file():
+            raise ProjectNotFound(f"Project not found: {project_id}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("schema") != PROJECT_SCHEMA or data.get("project_id") != project_id:
+            raise InvalidProjectData("Project record schema or identity mismatch.")
+        return data
+
+    def _write(self, project: dict[str, Any]) -> dict[str, Any]:
+        path = self._project_path(project["project_id"])
+        temp = path.with_suffix(".json.tmp")
+        temp.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp.replace(path)
+        return project
+
+    def create_project(
+        self,
+        title: str,
+        format: str = "vertical_short",
+        language: str = "English",
+        target_platform: str = "unspecified",
+        target_duration_seconds: int = 60,
+    ) -> dict[str, Any]:
+        title = _clean_text(title, "title", 180)
+        language = _clean_text(language, "language", 60)
+        target_platform = _clean_text(target_platform, "target_platform", 80)
+        if format not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
+            raise InvalidProjectData("Unsupported format.")
+        if isinstance(target_duration_seconds, bool) or not isinstance(target_duration_seconds, int):
+            raise InvalidProjectData("target_duration_seconds must be an integer.")
+        if not 1 <= target_duration_seconds <= 3600:
+            raise InvalidProjectData("target_duration_seconds must be between 1 and 3600.")
+        now = _utc_now()
+        project = {
+            "schema": PROJECT_SCHEMA,
+            "project_id": uuid.uuid4().hex,
+            "title": title,
+            "format": format,
+            "language": language,
+            "target_platform": target_platform,
+            "target_duration_seconds": target_duration_seconds,
+            "status": "draft",
+            "approval": {"generation": False, "publishing": False},
+            "brief": {"logline": None, "synopsis": None, "audience": None, "tone": None, "creative_direction": None},
+            "story": {"outline": None, "script": None, "review_status": "not_started"},
+            "references": {"characters": [], "locations": []},
+            "production_settings": {"aspect_ratio": "9:16" if format == "vertical_short" else "16:9", "fps": None, "resolution": None, "visual_style": None, "audio_language": language},
+            "scenes": [],
+            "edit_plan": {"sequence": [], "music_direction": None, "transition_style": None, "notes": None},
+            "quality_control": {"status": "not_started", "checks": [], "issues": []},
+            "created_at": now,
+            "updated_at": now,
+            "policy": {
+                "aex_source_access": "READ_ONLY",
+                "generation_execution": "NOT_CONNECTED",
+                "external_provider": "DISABLED_BY_DEFAULT",
+                "publishing": "REQUIRES_EXPLICIT_USER_APPROVAL",
+            },
+        }
+        return self._write(project)
+
+    def add_scene(
+        self,
+        project_id: str,
+        scene_number: int,
+        purpose: str,
+        visual_description: str,
+        estimated_duration_seconds: int = 5,
+    ) -> dict[str, Any]:
+        project = self._read(project_id)
+        if isinstance(scene_number, bool) or not isinstance(scene_number, int) or scene_number < 1:
+            raise InvalidProjectData("scene_number must be a positive integer.")
+        if any(s["scene_number"] == scene_number for s in project["scenes"]):
+            raise InvalidProjectData("scene_number already exists.")
+        if isinstance(estimated_duration_seconds, bool) or not isinstance(estimated_duration_seconds, int):
+            raise InvalidProjectData("estimated_duration_seconds must be an integer.")
+        if not 1 <= estimated_duration_seconds <= 600:
+            raise InvalidProjectData("estimated_duration_seconds must be between 1 and 600.")
+        scene = {
+            "scene_id": uuid.uuid4().hex,
+            "scene_number": scene_number,
+            "purpose": _clean_text(purpose, "purpose", 500),
+            "visual_description": _clean_text(visual_description, "visual_description", 4000),
+            "estimated_duration_seconds": estimated_duration_seconds,
+            "image_prompt": None,
+            "video_prompt": None,
+            "audio_prompt": None,
+            "negative_prompt": None,
+            "continuity_notes": None,
+            "status": "planned",
+            "assets": [],
+            "quality_control": {"status": "not_checked", "checks": [], "issues": []},
+            "created_at": _utc_now(),
+            "updated_at": _utc_now(),
+        }
+        project["scenes"].append(scene)
+        project["scenes"].sort(key=lambda x: x["scene_number"])
+        project["status"] = "in_production"
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def save_scene_prompts(
+        self, project_id: str, scene_number: int, image_prompt: str, video_prompt: str,
+        audio_prompt: str | None = None, negative_prompt: str | None = None,
+        continuity_notes: str | None = None,
+    ) -> dict[str, Any]:
+        project = self._read(project_id)
+        scene = self._find_scene(project, scene_number)
+        scene["image_prompt"] = _clean_text(image_prompt, "image_prompt", 16000)
+        scene["video_prompt"] = _clean_text(video_prompt, "video_prompt", 16000)
+        scene["audio_prompt"] = _clean_text(audio_prompt, "audio_prompt", 8000) if audio_prompt else None
+        scene["negative_prompt"] = _clean_text(negative_prompt, "negative_prompt", 8000) if negative_prompt else None
+        scene["continuity_notes"] = _clean_text(continuity_notes, "continuity_notes", 4000) if continuity_notes else None
+        scene["status"] = "prompts_ready"
+        scene["updated_at"] = _utc_now()
+        project["status"] = "in_production"
+        project["updated_at"] = _utc_now()
+        project["approval"]["generation"] = False
+        return self._write(project)
+
+    def update_brief(self, project_id: str, **fields: str) -> dict[str, Any]:
+        allowed = {"logline": 500, "synopsis": 5000, "audience": 300, "tone": 300, "creative_direction": 3000}
+        project = self._read(project_id)
+        for key, value in fields.items():
+            if key not in allowed:
+                raise InvalidProjectData(f"Unsupported brief field: {key}")
+            project["brief"][key] = _clean_text(value, key, allowed[key]) if value is not None else None
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def save_story(self, project_id: str, outline: str, script: str) -> dict[str, Any]:
+        project = self._read(project_id)
+        project["story"] = {"outline": _clean_text(outline, "outline", 12000),
+                             "script": _clean_text(script, "script", 30000),
+                             "review_status": "draft"}
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def set_references(self, project_id: str, characters: list[dict[str, str]],
+                       locations: list[dict[str, str]]) -> dict[str, Any]:
+        if not isinstance(characters, list) or not isinstance(locations, list):
+            raise InvalidProjectData("characters and locations must be lists.")
+        def clean_refs(items, label):
+            if len(items) > 100:
+                raise InvalidProjectData(f"Too many {label} references.")
+            result, seen = [], set()
+            for item in items:
+                if not isinstance(item, dict):
+                    raise InvalidProjectData(f"Each {label} reference must be an object.")
+                name = _clean_text(item.get("name"), f"{label}.name", 120)
+                if name.casefold() in seen:
+                    raise InvalidProjectData(f"Duplicate {label} reference: {name}")
+                seen.add(name.casefold())
+                result.append({"name": name,
+                    "description": _clean_text(item.get("description"), f"{label}.description", 4000),
+                    "reference_prompt": _clean_text(item.get("reference_prompt"), f"{label}.reference_prompt", 8000) if item.get("reference_prompt") else None,
+                    "asset_path": None})
+            return result
+        project = self._read(project_id)
+        project["references"] = {"characters": clean_refs(characters, "character"),
+                                  "locations": clean_refs(locations, "location")}
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def update_production_settings(self, project_id: str, **fields: str) -> dict[str, Any]:
+        allowed = {"aspect_ratio": 20, "fps": 20, "resolution": 40, "visual_style": 500, "audio_language": 60}
+        project = self._read(project_id)
+        for key, value in fields.items():
+            if key not in allowed:
+                raise InvalidProjectData(f"Unsupported production setting: {key}")
+            project["production_settings"][key] = _clean_text(value, key, allowed[key]) if value is not None else None
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def register_scene_asset(self, project_id: str, scene_number: int, asset_type: str,
+                             relative_path: str, description: str = "") -> dict[str, Any]:
+        allowed_types = {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}
+        if asset_type not in allowed_types:
+            raise InvalidProjectData("Unsupported asset_type.")
+        rel = Path(_clean_text(relative_path, "relative_path", 500))
+        if rel.is_absolute() or ".." in rel.parts:
+            raise InvalidProjectData("Asset path must be relative and cannot traverse directories.")
+        project = self._read(project_id)
+        scene = self._find_scene(project, scene_number)
+        if not isinstance(description, str):
+            raise InvalidProjectData("description must be text.")
+        scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
+                                "path": rel.as_posix(), "description": description[:1000],
+                                "registered_at": _utc_now()})
+        scene["updated_at"] = _utc_now()
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def record_scene_status(self, project_id: str, scene_number: int, status: str, note: str | None = None) -> dict[str, Any]:
+        if status not in SCENE_STATUSES:
+            raise InvalidProjectData(f"Unsupported scene status: {status}")
+        project = self._read(project_id)
+        scene = self._find_scene(project, scene_number)
+        if status in {"generated", "ready_for_edit", "editing", "edited", "qc_passed"} and not scene.get("assets"):
+            raise InvalidProjectData("Register at least one scene asset before recording a post-generation status.")
+        if status == "approved_for_generation" and not project["approval"].get("generation"):
+            raise InvalidProjectData("Generation approval has not been recorded for this project.")
+        scene["status"] = status
+        scene["status_note"] = _clean_text(note, "status_note", 1000) if note else None
+        scene["updated_at"] = _utc_now()
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def set_scene_quality(self, project_id: str, scene_number: int, status: str,
+                          checks: list[str], issues: list[str]) -> dict[str, Any]:
+        if status not in {"not_checked", "passed", "needs_revision", "blocked"}:
+            raise InvalidProjectData("Invalid scene quality status.")
+        if not isinstance(checks, list) or not isinstance(issues, list) or not all(isinstance(x, str) and x.strip() for x in checks + issues):
+            raise InvalidProjectData("Quality checks and issues must be lists of non-empty strings.")
+        project = self._read(project_id)
+        scene = self._find_scene(project, scene_number)
+        scene["quality_control"] = {"status": status, "checks": checks[:50], "issues": issues[:50]}
+        scene["updated_at"] = _utc_now()
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def set_project_quality(self, project_id: str, status: str,
+                            checks: list[str], issues: list[str]) -> dict[str, Any]:
+        if status not in {"not_started", "passed", "needs_revision", "blocked"}:
+            raise InvalidProjectData("Invalid project quality status.")
+        if not isinstance(checks, list) or not isinstance(issues, list) or not all(isinstance(x, str) and x.strip() for x in checks + issues):
+            raise InvalidProjectData("Quality checks and issues must be lists of non-empty strings.")
+        project = self._read(project_id)
+        project["quality_control"] = {"status": status, "checks": checks[:100], "issues": issues[:100]}
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def set_edit_plan(self, project_id: str, sequence: list[int], music_direction: str | None = None,
+                      transition_style: str | None = None, notes: str | None = None) -> dict[str, Any]:
+        if not isinstance(sequence, list) or any(isinstance(n, bool) or not isinstance(n, int) for n in sequence):
+            raise InvalidProjectData("sequence must be a list of scene numbers.")
+        project = self._read(project_id)
+        known = {s["scene_number"] for s in project["scenes"]}
+        if len(sequence) != len(set(sequence)) or set(sequence) - known:
+            raise InvalidProjectData("Edit sequence must contain unique existing scene numbers.")
+        project["edit_plan"] = {"sequence": sequence,
+            "music_direction": _clean_text(music_direction, "music_direction", 2000) if music_direction else None,
+            "transition_style": _clean_text(transition_style, "transition_style", 500) if transition_style else None,
+            "notes": _clean_text(notes, "notes", 4000) if notes else None}
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def build_production_manifest(self, project_id: str) -> dict[str, Any]:
+        project = self._read(project_id)
+        return {"manifest_schema": "AEX-PRODUCTION-MANIFEST-V2", "project": project,
+                "execution": {"generation": "NOT_EXECUTED", "editing": "NOT_EXECUTED",
+                              "external_provider": "DISABLED_BY_DEFAULT", "publishing": "NOT_AUTHORIZED"}}
+
+    def mark_awaiting_approval(self, project_id: str) -> dict[str, Any]:
+        project = self._read(project_id)
+        if not project["scenes"]:
+            raise InvalidProjectData("A project needs at least one scene.")
+        incomplete = [s["scene_number"] for s in project["scenes"]
+                      if s["status"] != "prompts_ready"]
+        if incomplete:
+            raise InvalidProjectData(f"All scenes need prompts first. Incomplete scenes: {incomplete}")
+        project["status"] = "awaiting_approval"
+        for scene in project["scenes"]:
+            scene["status"] = "awaiting_approval"
+        project["updated_at"] = _utc_now()
+        return self._write(project)
+
+    def approve_generation(self, project_id: str, approval_phrase: str) -> dict[str, Any]:
+        if approval_phrase != "APPROVE GENERATION":
+            raise InvalidProjectData("Explicit approval phrase must be exactly: APPROVE GENERATION")
+        project = self._read(project_id)
+        if project["status"] != "awaiting_approval":
+            raise InvalidProjectData("Project is not awaiting generation approval.")
+        project["approval"]["generation"] = True
+        project["status"] = "approved_for_generation"
+        for scene in project["scenes"]:
+            scene["status"] = "approved_for_generation"
+        project["updated_at"] = _utc_now()
+        # This records permission only; it does not invoke a provider.
+        return self._write(project)
+
+    def get_project(self, project_id: str) -> dict[str, Any]:
+        return self._read(project_id)
+
+    def build_handoff(self, project_id: str) -> dict[str, Any]:
+        project = self._read(project_id)
+        return {
+            "handoff_schema": "AEX-PRODUCTION-HANDOFF-V1",
+            "project_id": project["project_id"],
+            "title": project["title"],
+            "format": project["format"],
+            "language": project["language"],
+            "target_platform": project["target_platform"],
+            "target_duration_seconds": project["target_duration_seconds"],
+            "scenes": [
+                {
+                    "scene_number": s["scene_number"],
+                    "purpose": s["purpose"],
+                    "visual_description": s["visual_description"],
+                    "estimated_duration_seconds": s["estimated_duration_seconds"],
+                    "image_prompt": s["image_prompt"],
+                    "video_prompt": s["video_prompt"],
+                    "audio_prompt": s.get("audio_prompt"),
+                    "negative_prompt": s.get("negative_prompt"),
+                    "continuity_notes": s.get("continuity_notes"),
+                    "assets": s.get("assets", []),
+                    "status": s["status"],
+                } for s in project["scenes"]
+            ],
+            "generation_authorized": project["approval"]["generation"],
+            "execution_status": "NOT_EXECUTED_BY_THIS_BRIDGE",
+            "publishing_authorized": False,
+        }
+
+    @staticmethod
+    def _find_scene(project: dict[str, Any], scene_number: int) -> dict[str, Any]:
+        for scene in project["scenes"]:
+            if scene["scene_number"] == scene_number:
+                return scene
+        raise ProjectNotFound(f"Scene not found: {scene_number}")
