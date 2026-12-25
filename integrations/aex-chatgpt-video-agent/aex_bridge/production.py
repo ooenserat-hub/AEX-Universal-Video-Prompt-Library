@@ -8,9 +8,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import tempfile
 import threading
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -49,7 +51,8 @@ def _workspace_locked(method):
     @wraps(method)
     def locked(self, *args, **kwargs):
         with self._lock:
-            return method(self, *args, **kwargs)
+            with self._process_lock():
+                return method(self, *args, **kwargs)
     return locked
 
 
@@ -60,6 +63,38 @@ class ProductionWorkspace:
         self._lock = threading.RLock()
         self.root = Path(workspace_root).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True)
+        self._process_lock_path = self.root / ".aex_workspace_lock.sqlite3"
+
+    @contextmanager
+    def _process_lock(self):
+        """Coordinate workspace operations across instances and local processes."""
+        if self._process_lock_path.is_symlink():
+            raise InvalidProjectData("Workspace process-lock database cannot be a symlink.")
+        connection = None
+        try:
+            connection = sqlite3.connect(
+                str(self._process_lock_path),
+                timeout=30,
+                isolation_level=None,
+            )
+            connection.execute("PRAGMA busy_timeout = 30000")
+            connection.execute("BEGIN IMMEDIATE")
+        except (OSError, sqlite3.Error) as exc:
+            if connection is not None:
+                connection.close()
+            raise ProductionError("Could not acquire the local workspace process lock.") from exc
+
+        try:
+            yield
+            connection.execute("COMMIT")
+        except BaseException:
+            try:
+                connection.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            connection.close()
 
     def _project_path(self, project_id: str) -> Path:
         if not isinstance(project_id, str) or not PROJECT_ID_RE.fullmatch(project_id):
