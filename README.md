@@ -69,3 +69,5 @@ Open `PROMPT_GENERATOR/index.html` in a browser context that permits same-origin
 
 
 - Browser & Android Compatibility Diagnostics (V8) — checks local storage, IndexedDB round-trips, Blob/File APIs, object URLs, Web Crypto, fetch, text encoding, viewport metadata, responsive breakpoints, CSS layout, and media APIs in the browser where it is run. IndexedDB probing uses a temporary database and removes it afterward.
+
+- [V8 Browser & Android validation record](TESTING/V8_BROWSER_ANDROID_VALIDATION.md) — distinguishes simulated runtime evidence from pending real-device acceptance.
