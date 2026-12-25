@@ -179,6 +179,22 @@ class ProductionWorkspace:
             Path(temp_name).unlink(missing_ok=True)
         return project
 
+    @staticmethod
+    def _invalidate_generation_approval(project: dict[str, Any]) -> None:
+        """Revoke approval when production inputs change after the approval gate."""
+        if (project["status"] not in {"awaiting_approval", "approved_for_generation"}
+                and not project["approval"]["generation"]):
+            return
+        now = _utc_now()
+        project["approval"]["generation"] = False
+        project["status"] = "in_production" if project["scenes"] else "draft"
+        for scene in project["scenes"]:
+            has_prompts = bool(scene.get("image_prompt") and scene.get("video_prompt"))
+            scene["status"] = "prompts_ready" if has_prompts else "planned"
+            scene.pop("status_note", None)
+            scene["updated_at"] = now
+        project["updated_at"] = now
+
     @_workspace_locked
     def create_project(
         self,
@@ -263,6 +279,7 @@ class ProductionWorkspace:
         }
         project["scenes"].append(scene)
         project["scenes"].sort(key=lambda x: x["scene_number"])
+        self._invalidate_generation_approval(project)
         project["status"] = "in_production"
         project["updated_at"] = _utc_now()
         return self._write(project)
@@ -301,6 +318,8 @@ class ProductionWorkspace:
             if key not in allowed:
                 raise InvalidProjectData(f"Unsupported brief field: {key}")
             project["brief"][key] = _clean_text(value, key, allowed[key]) if value is not None else None
+        if fields:
+            self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 
@@ -310,6 +329,7 @@ class ProductionWorkspace:
         project["story"] = {"outline": _clean_text(outline, "outline", 12000),
                              "script": _clean_text(script, "script", 30000),
                              "review_status": "draft"}
+        self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 
@@ -337,6 +357,7 @@ class ProductionWorkspace:
         project = self._read(project_id)
         project["references"] = {"characters": clean_refs(characters, "character"),
                                   "locations": clean_refs(locations, "location")}
+        self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 
@@ -348,6 +369,8 @@ class ProductionWorkspace:
             if key not in allowed:
                 raise InvalidProjectData(f"Unsupported production setting: {key}")
             project["production_settings"][key] = _clean_text(value, key, allowed[key]) if value is not None else None
+        if fields:
+            self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 
@@ -373,6 +396,7 @@ class ProductionWorkspace:
         scene["assets"].append({"asset_id": uuid.uuid4().hex, "type": asset_type,
                                 "path": rel.as_posix(), "description": description[:1000],
                                 "registered_at": _utc_now()})
+        self._invalidate_generation_approval(project)
         scene["updated_at"] = _utc_now()
         project["updated_at"] = _utc_now()
         return self._write(project)
@@ -440,6 +464,7 @@ class ProductionWorkspace:
             "music_direction": _clean_text(music_direction, "music_direction", 2000) if music_direction else None,
             "transition_style": _clean_text(transition_style, "transition_style", 500) if transition_style else None,
             "notes": _clean_text(notes, "notes", 4000) if notes else None}
+        self._invalidate_generation_approval(project)
         project["updated_at"] = _utc_now()
         return self._write(project)
 

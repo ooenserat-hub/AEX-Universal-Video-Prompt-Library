@@ -73,6 +73,70 @@ class ProjectStateIntegrityTests(unittest.TestCase):
         )
         self.assertTrue(all("status_note" not in scene for scene in updated["scenes"]))
 
+    def approve_single_scene_project(self):
+        self.add_prompted_scene(1)
+        self.workspace.mark_awaiting_approval(self.project_id)
+        self.workspace.approve_generation(self.project_id, "APPROVE GENERATION")
+
+    def assert_approval_revoked(self):
+        updated = self.workspace.get_project(self.project_id)
+        self.assertFalse(updated["approval"]["generation"])
+        self.assertEqual(updated["status"], "in_production")
+        self.assertEqual(updated["scenes"][0]["status"], "prompts_ready")
+        self.assertNotIn("status_note", updated["scenes"][0])
+
+    def test_production_input_edits_revoke_existing_generation_approval(self):
+        mutations = (
+            lambda: self.workspace.update_brief(self.project_id, logline="Revised premise"),
+            lambda: self.workspace.save_story(self.project_id, "Revised outline", "Revised script"),
+            lambda: self.workspace.set_references(
+                self.project_id,
+                [{"name": "Hero", "description": "Revised character"}],
+                [{"name": "City", "description": "Revised location"}],
+            ),
+            lambda: self.workspace.update_production_settings(
+                self.project_id, visual_style="Revised visual style"
+            ),
+            lambda: self.workspace.register_scene_asset(
+                self.project_id, 1, "image", "assets/revised-reference.png"
+            ),
+            lambda: self.workspace.set_edit_plan(
+                self.project_id, [1], notes="Revised edit plan"
+            ),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                self.approve_single_scene_project()
+                self.workspace.record_scene_status(
+                    self.project_id, 1, "blocked", "Old approval state"
+                )
+                mutate()
+                self.assert_approval_revoked()
+                self.project = self.workspace.create_project("Next fixture")
+                self.project_id = self.project["project_id"]
+                self.path = self.workspace.root / f"{self.project_id}.json"
+
+    def test_empty_brief_and_settings_updates_preserve_existing_approval(self):
+        self.approve_single_scene_project()
+        self.workspace.update_brief(self.project_id)
+        self.workspace.update_production_settings(self.project_id)
+        updated = self.workspace.get_project(self.project_id)
+        self.assertTrue(updated["approval"]["generation"])
+        self.assertEqual(updated["status"], "approved_for_generation")
+
+    def test_adding_scene_after_approval_revokes_approval_for_all_scenes(self):
+        self.approve_single_scene_project()
+        self.workspace.add_scene(
+            self.project_id, 2, "New scene", "New production content"
+        )
+        updated = self.workspace.get_project(self.project_id)
+        self.assertFalse(updated["approval"]["generation"])
+        self.assertEqual(updated["status"], "in_production")
+        self.assertEqual(
+            [scene["status"] for scene in updated["scenes"]],
+            ["prompts_ready", "planned"],
+        )
+
     def test_approved_project_requires_generation_approval_flag(self):
         self.add_prompted_scene(1)
         self.workspace.mark_awaiting_approval(self.project_id)
