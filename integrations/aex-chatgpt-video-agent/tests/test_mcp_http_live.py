@@ -105,30 +105,31 @@ class StreamableHTTPWireTests(unittest.TestCase):
             with patch.dict(os.environ, {"AEX_WORKSPACE_PATH": workspace}):
                 mcp_server = create_server(StubService())
 
-        app = mcp_server.streamable_http_app(host="127.0.0.1")
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
+            app = mcp_server.streamable_http_app(host="127.0.0.1")
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
 
-        server = uvicorn.Server(
-            uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
-        )
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
-        try:
-            deadline = time.monotonic() + 10
-            while not server.started and thread.is_alive() and time.monotonic() < deadline:
-                time.sleep(0.05)
-            self.assertTrue(server.started, "Uvicorn did not start on the loopback port")
-            asyncio.run(exercise(f"http://127.0.0.1:{port}/mcp"))
-        finally:
-            server.should_exit = True
-            thread.join(timeout=10)
-            self.assertFalse(thread.is_alive(), "Uvicorn listener did not shut down")
+            server = uvicorn.Server(
+                uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
+            )
+            thread = threading.Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                deadline = time.monotonic() + 10
+                while not server.started and thread.is_alive() and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue(server.started, "Uvicorn did not start on the loopback port")
+                asyncio.run(exercise(f"http://127.0.0.1:{port}/mcp"))
+            finally:
+                server.should_exit = True
+                thread.join(timeout=10)
+                self.assertFalse(thread.is_alive(), "Uvicorn listener did not shut down")
 
-        # A clean shutdown must release the TCP port, not merely stop the thread.
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as released:
-            released.bind(("127.0.0.1", port))
+            # A clean shutdown must release the TCP port, not merely stop the thread.
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as released:
+                released.bind(("127.0.0.1", port))
+
 
 
 if __name__ == "__main__":
