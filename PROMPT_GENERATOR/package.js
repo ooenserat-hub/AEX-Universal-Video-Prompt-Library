@@ -45,11 +45,29 @@
     $("package-summary").textContent="Registered assets: "+count+" · Media size: "+(bytes/1024/1024).toFixed(1)+" MB · Workflow: "+(workflow?"available":"not found")+".";
     return {assets,workflow};
   }
+
+  const outputSnapshot=()=>Object.fromEntries(outputIds.map(id=>[id,$(id)?.innerText?.trim()||""]));
+  const stableSnapshot=(workflow,assets)=>JSON.stringify({
+    projectName:$("projectName")?.value?.trim()||workflow?.projectName||"AEX Video Project",
+    outputs:outputSnapshot(),
+    workflow:workflow?{projectName:workflow.projectName,current:workflow.current,stages:workflow.stages}:null,
+    assets:assets.map(a=>({id:a.id,name:a.name,mime:a.mime,bytes:a.bytes,scene:a.scene,role:a.role,review:a.review,notes:a.notes,createdAt:a.createdAt})).sort((a,b)=>String(a.id).localeCompare(String(b.id)))
+  });
+  async function currentFingerprint(workflow,assets){
+    const bytes=new TextEncoder().encode(stableSnapshot(workflow,assets));
+    if(crypto.subtle){const hash=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+    let h=2166136261;for(const b of bytes){h^=b;h=Math.imul(h,16777619);}return "fnv-"+(h>>>0).toString(16);
+  }
+
   function addText(files,path,text){files.push({path,bytes:enc(text)});}
   async function build(){
     $("package-build").disabled=true;$("package-build").textContent="Building ZIP…";
     try{
       const {assets,workflow}=await inventory(),files=[];
+      const gate=(()=>{try{return JSON.parse(localStorage.getItem("aex-quality-gate-v6")||"null");}catch(_){return null;}})();
+      if(!gate||gate.schema!=="AEX-QUALITY-GATE-V6"||!gate.passed){throw new Error("Production quality gate is not READY. Run V6 assessment and resolve all blockers before packaging.");}
+      const freshFingerprint=await currentFingerprint(workflow,assets);
+      if(freshFingerprint!==gate.fingerprint){throw new Error("Project data changed after the last quality assessment. Rerun the quality gate before packaging.");}
       const project=workflow?.projectName||$("projectName")?.value||"AEX Video Project";
       const root=safeName(project);
       const included={prompts:$("package-include-prompts").checked,workflow:$("package-include-workflow").checked,assets:$("package-include-assets").checked};
