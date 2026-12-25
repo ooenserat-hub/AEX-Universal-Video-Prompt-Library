@@ -1,6 +1,8 @@
 """Offline tests for local media generation and FFmpeg rendering."""
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -189,6 +191,59 @@ class RenderingTests(unittest.TestCase):
             self.assertEqual(result["audio_status"], "INCLUDED")
             self.assertEqual(len(calls), 3)
             self.assertTrue((root / result["output"]).is_file())
+
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is not installed")
+    def test_real_ffmpeg_two_scene_video_and_audio_integration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = FakeWorkspace(root)
+            workspace.project["edit_plan"]["sequence"] = [1, 2]
+            workspace.project["scenes"].append({
+                "scene_number": 2, "status": "approved_for_generation",
+                "image_prompt": "second", "video_prompt": "second", "audio_prompt": "second",
+                "negative_prompt": "", "assets": []
+            })
+            for number, frequency in ((1, 440), (2, 660)):
+                video = root / f"scene{number}.mp4"
+                audio = root / f"scene{number}.wav"
+                subprocess.run([
+                    shutil.which("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=12:duration=1",
+                    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video)
+                ], check=True, timeout=60)
+                subprocess.run([
+                    shutil.which("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", f"sine=frequency={frequency}:duration=1",
+                    "-c:a", "pcm_s16le", str(audio)
+                ], check=True, timeout=60)
+                workspace.project["scenes"][number - 1]["assets"] = [
+                    {"type": "video", "path": video.name},
+                    {"type": "audio", "path": audio.name},
+                ]
+
+            result = FFmpegRenderer(workspace).render_project(
+                "a" * 32, width=320, height=240, fps=12
+            )
+            output = root / result["output"]
+            self.assertTrue(output.is_file())
+            self.assertGreater(output.stat().st_size, 1000)
+            self.assertEqual(result["scene_count"], 2)
+            self.assertEqual(result["audio_status"], "INCLUDED")
+            decoded = subprocess.run([
+                shutil.which("ffmpeg"), "-hide_banner", "-loglevel", "error",
+                "-i", str(output), "-f", "null", "-"
+            ], capture_output=True, text=True, timeout=60)
+            self.assertEqual(decoded.returncode, 0, decoded.stderr)
+            if shutil.which("ffprobe"):
+                probe = subprocess.run([
+                    shutil.which("ffprobe"), "-v", "error", "-show_entries",
+                    "format=duration", "-show_entries", "stream=codec_name",
+                    "-of", "json", str(output)
+                ], capture_output=True, text=True, timeout=30, check=True)
+                metadata = json.loads(probe.stdout)
+                self.assertEqual({stream["codec_name"] for stream in metadata["streams"]}, {"h264", "aac"})
+                self.assertGreater(float(metadata["format"]["duration"]), 1.5)
 
     def test_render_writes_mp4_without_shell_execution(self):
         with tempfile.TemporaryDirectory() as tmp:
