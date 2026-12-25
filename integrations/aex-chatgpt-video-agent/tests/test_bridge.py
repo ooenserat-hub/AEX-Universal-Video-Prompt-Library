@@ -26,6 +26,54 @@ class CatalogTests(unittest.TestCase):
             path.write_text(json.dumps(manifest), encoding="utf-8")
             self.assertEqual(SourceCatalog(root, path).read_text("prompt.md"), payload)
 
+    def test_catalog_rejects_non_object_manifest_root(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            manifest = root / "manifest.json"
+            manifest.write_text("[]", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "root must be an object"):
+                SourceCatalog(root, manifest)
+
+    def test_catalog_rejects_malformed_entries_duplicate_roles_and_blob_ids(self):
+        cases = (
+            ({"files": {}}, "files must be a list"),
+            ({"files": ["not-an-object"]}, "entry 0 must be an object"),
+            ({"files": [{"path": "one.md", "role": "same"},
+                        {"path": "two.md", "role": "same"}]}, "Duplicate manifest role"),
+            ({"files": [{"path": "one.md", "role": "one", "git_blob_sha": "bad"}]},
+             "Invalid Git blob SHA"),
+            ({"files": [{"path": "C:/outside.md", "role": "one"}]},
+             "Unsafe manifest path"),
+        )
+        for values, message in cases:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                manifest = root / "manifest.json"
+                payload = {
+                    "schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                    "source_repository": "fixture/aex",
+                    "source_commit": "fixture-commit",
+                    "access_mode": "READ_ONLY",
+                    "files": [],
+                }
+                payload.update(values)
+                manifest.write_text(json.dumps(payload), encoding="utf-8")
+                with self.assertRaisesRegex(RuntimeError, message):
+                    SourceCatalog(root, manifest)
+
+    def test_catalog_rejects_non_text_lookup_paths(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = root / "manifest.json"
+            path.write_text(json.dumps({
+                "schema": "AEX-CHATGPT-VIDEO-AGENT-SOURCE-MANIFEST-V1",
+                "source_repository": "fixture/aex", "source_commit": "abc123",
+                "access_mode": "READ_ONLY", "files": [],
+            }), encoding="utf-8")
+            catalog = SourceCatalog(root, path)
+            with self.assertRaises(SourcePathError):
+                catalog.read_text([])
+
     def test_catalog_rejects_unlisted_path(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
