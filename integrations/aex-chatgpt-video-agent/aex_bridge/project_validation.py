@@ -4,6 +4,7 @@ This module validates metadata only. It never reads or executes referenced asset
 """
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -46,6 +47,16 @@ def _nullable_text(value: Any, field: str, maximum: int) -> None:
         _text(value, field, maximum)
 
 
+def _timestamp(value: Any, field: str) -> None:
+    _text(value, field, 64)
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be an ISO 8601 timestamp.") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include a timezone.")
+
+
 def _safe_relative_asset_path(value: Any, field: str) -> None:
     if value is None:
         return
@@ -72,6 +83,26 @@ def _quality(value: Any, field: str, allowed: set[str], max_items: int) -> None:
 
 def validate_project_record(data: dict[str, Any]) -> None:
     """Raise ValueError when a persisted project record is structurally unsafe."""
+    _text(data.get("title"), "title", 180)
+    if not isinstance(data.get("format"), str) or data["format"] not in {"vertical_short", "horizontal_video", "square_video", "custom"}:
+        raise ValueError("format is unsupported.")
+    _text(data.get("language"), "language", 60)
+    _text(data.get("target_platform"), "target_platform", 80)
+    duration = data.get("target_duration_seconds")
+    if isinstance(duration, bool) or not isinstance(duration, int) or not 1 <= duration <= 3600:
+        raise ValueError("target_duration_seconds must be an integer between 1 and 3600.")
+    _timestamp(data.get("created_at"), "created_at")
+    _timestamp(data.get("updated_at"), "updated_at")
+    policy = _object(data.get("policy"), "policy")
+    required_policy = {
+        "aex_source_access": "READ_ONLY",
+        "generation_execution": "NOT_CONNECTED",
+        "external_provider": "DISABLED_BY_DEFAULT",
+        "publishing": "REQUIRES_EXPLICIT_USER_APPROVAL",
+    }
+    for key, expected in required_policy.items():
+        if policy.get(key) != expected:
+            raise ValueError(f"policy.{key} violates the production safety boundary.")
     _object(data.get("brief"), "brief")
     for key, limit in BRIEF_LIMITS.items():
         _nullable_text(data["brief"].get(key), f"brief.{key}", limit)
@@ -101,9 +132,18 @@ def validate_project_record(data: dict[str, Any]) -> None:
     for key, limit in SETTING_LIMITS.items():
         _nullable_text(settings.get(key), f"production_settings.{key}", limit)
 
+    scene_ids = set()
+    asset_ids = set()
     for index, scene in enumerate(data["scenes"]):
         scene = _object(scene, f"scenes[{index}]")
-        _text(scene.get("scene_id"), f"scenes[{index}].scene_id", 64)
+        scene_id = scene.get("scene_id")
+        _text(scene_id, f"scenes[{index}].scene_id", 64)
+        if scene_id in scene_ids:
+            raise ValueError("scenes contains duplicate scene_id values.")
+        scene_ids.add(scene_id)
+        _timestamp(scene.get("created_at"), f"scenes[{index}].created_at")
+        _timestamp(scene.get("updated_at"), f"scenes[{index}].updated_at")
+        _nullable_text(scene.get("status_note"), f"scenes[{index}].status_note", 1000)
         _text(scene.get("purpose"), f"scenes[{index}].purpose", 500)
         _text(scene.get("visual_description"), f"scenes[{index}].visual_description", 4000)
         duration = scene.get("estimated_duration_seconds")
@@ -116,14 +156,18 @@ def validate_project_record(data: dict[str, Any]) -> None:
         assets = _list(scene.get("assets"), f"scenes[{index}].assets", 500)
         for asset_index, asset in enumerate(assets):
             asset = _object(asset, f"scenes[{index}].assets[{asset_index}]")
-            _text(asset.get("asset_id"), "asset.asset_id", 64)
+            asset_id = asset.get("asset_id")
+            _text(asset_id, f"scenes[{index}].assets[{asset_index}].asset_id", 64)
+            if asset_id in asset_ids:
+                raise ValueError("Project contains duplicate asset_id values.")
+            asset_ids.add(asset_id)
             if not isinstance(asset.get("type"), str) or asset["type"] not in {"character_reference", "location_reference", "image", "video", "audio", "voiceover", "music", "thumbnail", "other"}:
                 raise ValueError("Asset type is unsupported.")
             asset_path = asset.get("path")
             _text(asset_path, f"scenes[{index}].assets[{asset_index}].path", 500)
             _safe_relative_asset_path(asset_path, f"scenes[{index}].assets[{asset_index}].path")
             _text(asset.get("description", ""), "asset.description", 1000) if asset.get("description") else None
-            _text(asset.get("registered_at"), "asset.registered_at", 64)
+            _timestamp(asset.get("registered_at"), f"scenes[{index}].assets[{asset_index}].registered_at")
         _quality(scene.get("quality_control"), f"scenes[{index}].quality_control", QUALITY_STATUSES, 50)
 
     edit = _object(data.get("edit_plan"), "edit_plan")
